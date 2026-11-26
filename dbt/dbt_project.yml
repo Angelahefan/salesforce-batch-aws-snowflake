@@ -1,0 +1,36 @@
+name: sales_analytics
+version: '1.0.0'
+config-version: 2
+profile: sales_analytics
+model-paths: ["models"]
+seed-paths: ["seeds"]
+snapshot-paths: ["snapshots"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+
+models:
+  sales_analytics:
+    bronze:
+      +schema: bronze
+      +materialized: view
+    silver:
+      staging:
+        +schema: silver
+        +materialized: view
+      core:
+        +schema: silver
+    gold:
+      +schema: gold
+      +materialized: table
+
+seeds:
+  sales_analytics:
+    +schema: reference
+
+snapshots:
+  sales_analytics:
+    +target_schema: snapshots
+
+vars:
+  dim_date_start: '2020-01-01'
+  dim_date_end: '2031-01-01'

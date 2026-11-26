@@ -1,0 +1,85 @@
+version: 2
+
+models:
+  - name: dim_account
+    description: "SCD Type 2 account dimension built from the Salesforce account snapshot."
+    columns:
+      - name: account_key
+        description: "Surrogate key for one account version (account_id + dbt_valid_from)."
+        tests: [unique, not_null]
+      - name: account_id
+        description: "Salesforce account business key. Expected to repeat across historical versions."
+        tests: [not_null]
+      - name: dbt_valid_from
+        tests: [not_null]
+      - name: is_current
+        tests: [not_null]
+
+  - name: dim_contact
+    description: "SCD Type 2 contact dimension built from the Salesforce contact snapshot."
+    columns:
+      - name: contact_key
+        description: "Surrogate key for one contact version (contact_id + dbt_valid_from)."
+        tests: [unique, not_null]
+      - name: contact_id
+        description: "Salesforce contact business key. Expected to repeat across historical versions."
+        tests: [not_null]
+      - name: dbt_valid_from
+        tests: [not_null]
+      - name: is_current
+        tests: [not_null]
+
+  - name: dim_opportunity_stage
+    description: "Reference dimension containing business-approved opportunity stage mappings."
+    columns:
+      - name: stage_key
+        tests: [unique, not_null]
+      - name: source_stage
+        tests: [unique, not_null]
+
+  - name: fct_opportunity
+    description: "Current-state opportunity fact with one row per Salesforce opportunity."
+    columns:
+      - name: opportunity_key
+        tests: [unique, not_null]
+      - name: opportunity_id
+        tests: [unique, not_null]
+      - name: account_key
+        description: "Account dimension version valid at the opportunity's system_modstamp."
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_account')
+                field: account_key
+      - name: stage_key
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_opportunity_stage')
+                field: stage_key
+      - name: standard_stage
+        description: "Null indicates a stage_name not covered by opportunity_stage_mapping."
+        tests:
+          - not_null:
+              config:
+                severity: warn
+
+  - name: fct_opportunity_line_item
+    description: "Opportunity line item fact with one row per Salesforce opportunity line item."
+    columns:
+      - name: opportunity_line_item_key
+        tests: [unique, not_null]
+      - name: opportunity_line_item_id
+        tests: [unique, not_null]
+      - name: opportunity_key
+        tests:
+          - relationships:
+              arguments:
+                to: ref('fct_opportunity')
+                field: opportunity_key
+      - name: account_key
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_account')
+                field: account_key

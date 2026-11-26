@@ -1,0 +1,11 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Raw Salesforce sales extracts loaded by the ingestion process.
+    schema: raw
+    tables:
+      - name: account_cdc
+      - name: contact_cdc
+      - name: opportunity_cdc
+      - name: opportunity_line_item_cdc

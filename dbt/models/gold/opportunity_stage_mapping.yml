@@ -1,0 +1,19 @@
+version: 2
+
+seeds:
+  - name: opportunity_stage_mapping
+    description: "Business-approved mapping of Salesforce opportunity stage names to standard stages and reporting groups."
+    config:
+      schema: gold
+      quote_columns: false
+      column_types:
+        source_stage: varchar
+        standard_stage: varchar
+        stage_group: varchar
+        is_closed: boolean
+        is_won: boolean
+    columns:
+      - name: source_stage
+        tests: [unique, not_null]
+      - name: standard_stage
+        tests: [not_null]

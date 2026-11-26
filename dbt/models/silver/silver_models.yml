@@ -1,0 +1,44 @@
+version: 2
+
+models:
+  - name: stg_salesforce__account
+    description: "Cleaned and standardised Salesforce account records sourced from raw.account."
+    columns:
+      - name: account_id
+        tests: [unique, not_null]
+
+  - name: stg_salesforce__contact
+    description: "Cleaned and standardised Salesforce contact records sourced from raw.contact."
+    columns:
+      - name: contact_id
+        tests: [unique, not_null]
+      - name: account_id
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_salesforce__account')
+                field: account_id
+
+  - name: stg_salesforce__opportunity
+    description: "Cleaned and standardised Salesforce opportunity records sourced from raw.opportunity."
+    columns:
+      - name: opportunity_id
+        tests: [unique, not_null]
+      - name: account_id
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_salesforce__account')
+                field: account_id
+
+  - name: stg_salesforce__opportunity_line_item
+    description: "Cleaned and standardised Salesforce opportunity line item records sourced from raw.opportunity_line_item."
+    columns:
+      - name: opportunity_line_item_id
+        tests: [unique, not_null]
+      - name: opportunity_id
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_salesforce__opportunity')
+                field: opportunity_id

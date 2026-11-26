@@ -1,0 +1,68 @@
+[0m14:08:22.995131 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'start', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x00000212FD323680>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x00000212804480E0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x00000212804EBFE0>]}
+
+
+============================== 14:08:22.995131 | c04d94a9-321c-4368-a189-58408f584be1 ==============================
+[0m14:08:22.995131 [info ] [MainThread]: Running with dbt=1.10.23
+[0m14:08:22.995131 [debug] [MainThread]: running dbt with arguments {'static_parser': 'True', 'no_print': 'None', 'version_check': 'True', 'target_path': 'None', 'warn_error_options': 'WarnErrorOptionsV2(error=[], warn=[], silence=[])', 'printer_width': '80', 'write_json': 'True', 'introspect': 'True', 'log_cache_events': 'False', 'empty': 'False', 'cache_selected_only': 'False', 'fail_fast': 'False', 'debug': 'False', 'log_format': 'default', 'profiles_dir': 'C:\\Users\\qq\\.dbt', 'send_anonymous_usage_stats': 'True', 'quiet': 'False', 'warn_error': 'None', 'partial_parse': 'True', 'indirect_selection': 'eager', 'use_colors': 'True', 'invocation_command': 'dbt build', 'use_experimental_parser': 'False', 'log_path': 'logs'}
+[0m14:08:22.995131 [info ] [MainThread]: This version of dbt is deprecated and no longer receives regular patches, including for known bugs. We recommend upgrading to a newer supported version of dbt: https://docs.getdbt.com/docs/dbt-versions
+[0m14:08:22.995131 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'deprecated_version_invocation', 'label': 'c04d94a9-321c-4368-a189-58408f584be1', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x00000212FFE09D60>]}
+[0m14:08:22.995131 [error] [MainThread]: Encountered an error:
+Runtime Error
+  No dbt_project.yml found at expected path C:\Users\qq\Angela\2026 Job\DE学习\Salesforce pipeline\pipeline9\dbt_project.yml
+  Verify that each entry within packages.yml (and their transitive dependencies) contains a file named dbt_project.yml
+  
+[0m14:08:22.995131 [debug] [MainThread]: Command `dbt build` failed at 14:08:22.995131 after 0.15 seconds
+[0m14:08:22.995131 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'end', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x00000212FFE09D60>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x00000212804EBFE0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x00000212FFB20FB0>]}
+[0m14:08:22.995131 [debug] [MainThread]: Flushing usage events
+[0m14:08:24.254070 [debug] [MainThread]: An error was encountered while trying to flush usage events
+[0m14:09:18.941330 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'start', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001EB785ED130>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001EB785ED0A0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001EB785ED190>]}
+
+
+============================== 14:09:18.956544 | 8bb9ec39-4d9e-42d1-a42f-dc86b3f93659 ==============================
+[0m14:09:18.956544 [info ] [MainThread]: Running with dbt=1.10.23
+[0m14:09:18.956544 [debug] [MainThread]: running dbt with arguments {'version_check': 'True', 'no_print': 'None', 'static_parser': 'True', 'target_path': 'None', 'warn_error_options': 'WarnErrorOptionsV2(error=[], warn=[], silence=[])', 'printer_width': '80', 'write_json': 'True', 'empty': 'None', 'log_cache_events': 'False', 'introspect': 'True', 'cache_selected_only': 'False', 'log_format': 'default', 'debug': 'False', 'fail_fast': 'False', 'partial_parse': 'True', 'send_anonymous_usage_stats': 'True', 'quiet': 'False', 'warn_error': 'None', 'profiles_dir': 'C:\\Users\\qq\\.dbt', 'invocation_command': 'dbt deps', 'indirect_selection': 'eager', 'use_colors': 'True', 'use_experimental_parser': 'False', 'log_path': 'logs'}
+[0m14:09:18.956544 [info ] [MainThread]: This version of dbt is deprecated and no longer receives regular patches, including for known bugs. We recommend upgrading to a newer supported version of dbt: https://docs.getdbt.com/docs/dbt-versions
+[0m14:09:18.956544 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'deprecated_version_invocation', 'label': '8bb9ec39-4d9e-42d1-a42f-dc86b3f93659', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001EB746ACA10>]}
+[0m14:09:18.958549 [error] [MainThread]: Encountered an error:
+Runtime Error
+  No dbt_project.yml found at expected path C:\Users\qq\Angela\2026 Job\DE学习\Salesforce pipeline\pipeline9\dbt_project.yml
+  Verify that each entry within packages.yml (and their transitive dependencies) contains a file named dbt_project.yml
+  
+[0m14:09:18.958549 [debug] [MainThread]: Command `dbt deps` failed at 14:09:18.958549 after 0.12 seconds
+[0m14:09:18.958549 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'end', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001EB746ACA10>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001EB77B65E50>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001EB77CBA0C0>]}
+[0m14:09:18.958549 [debug] [MainThread]: Flushing usage events
+[0m14:09:20.189497 [debug] [MainThread]: An error was encountered while trying to flush usage events
+[0m20:32:33.093871 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'start', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x00000124492DD340>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000012448EAAAE0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000012449CF8B00>]}
+
+
+============================== 20:32:33.093871 | ab7c7847-0904-444b-a55b-c26df1740fb7 ==============================
+[0m20:32:33.093871 [info ] [MainThread]: Running with dbt=1.10.23
+[0m20:32:33.093871 [debug] [MainThread]: running dbt with arguments {'static_parser': 'True', 'no_print': 'None', 'version_check': 'True', 'target_path': 'None', 'warn_error_options': 'WarnErrorOptionsV2(error=[], warn=[], silence=[])', 'printer_width': '80', 'write_json': 'True', 'introspect': 'True', 'log_cache_events': 'False', 'empty': 'None', 'cache_selected_only': 'False', 'fail_fast': 'False', 'debug': 'False', 'log_format': 'default', 'partial_parse': 'True', 'send_anonymous_usage_stats': 'True', 'quiet': 'False', 'warn_error': 'None', 'profiles_dir': 'C:\\Users\\qq\\.dbt', 'use_colors': 'True', 'indirect_selection': 'eager', 'invocation_command': 'dbt deps', 'use_experimental_parser': 'False', 'log_path': 'logs'}
+[0m20:32:33.093871 [info ] [MainThread]: This version of dbt is deprecated and no longer receives regular patches, including for known bugs. We recommend upgrading to a newer supported version of dbt: https://docs.getdbt.com/docs/dbt-versions
+[0m20:32:33.093871 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'deprecated_version_invocation', 'label': 'ab7c7847-0904-444b-a55b-c26df1740fb7', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000012449E127B0>]}
+[0m20:32:33.093871 [error] [MainThread]: Encountered an error:
+Runtime Error
+  No dbt_project.yml found at expected path C:\Users\qq\Angela\2026 Job\DE学习\Salesforce pipeline\pipeline9\dbt_project.yml
+  Verify that each entry within packages.yml (and their transitive dependencies) contains a file named dbt_project.yml
+  
+[0m20:32:33.106471 [debug] [MainThread]: Command `dbt deps` failed at 20:32:33.106471 after 0.14 seconds
+[0m20:32:33.106471 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'end', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000012449E127B0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001244A1F7D70>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000012449757440>]}
+[0m20:32:33.106471 [debug] [MainThread]: Flushing usage events
+[0m20:32:34.333600 [debug] [MainThread]: An error was encountered while trying to flush usage events
+[0m20:33:04.927292 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'start', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x00000203EDB90F50>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x00000203EB0657F0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x00000203EEAAB860>]}
+
+
+============================== 20:33:04.927292 | 29f5db71-db67-4e17-b459-d7e401c0b2ae ==============================
+[0m20:33:04.927292 [info ] [MainThread]: Running with dbt=1.10.23
+[0m20:33:04.927292 [debug] [MainThread]: running dbt with arguments {'static_parser': 'True', 'no_print': 'None', 'version_check': 'True', 'warn_error_options': 'WarnErrorOptionsV2(error=[], warn=[], silence=[])', 'target_path': 'None', 'printer_width': '80', 'write_json': 'True', 'introspect': 'True', 'log_cache_events': 'False', 'empty': 'None', 'cache_selected_only': 'False', 'fail_fast': 'False', 'debug': 'False', 'log_format': 'default', 'profiles_dir': 'C:\\Users\\qq\\.dbt', 'send_anonymous_usage_stats': 'True', 'quiet': 'False', 'warn_error': 'None', 'partial_parse': 'True', 'use_colors': 'True', 'invocation_command': 'dbt deps', 'indirect_selection': 'eager', 'use_experimental_parser': 'False', 'log_path': 'logs'}
+[0m20:33:04.927292 [info ] [MainThread]: This version of dbt is deprecated and no longer receives regular patches, including for known bugs. We recommend upgrading to a newer supported version of dbt: https://docs.getdbt.com/docs/dbt-versions
+[0m20:33:04.927292 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'deprecated_version_invocation', 'label': '29f5db71-db67-4e17-b459-d7e401c0b2ae', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x00000203EEA780E0>]}
+[0m20:33:04.927292 [error] [MainThread]: Encountered an error:
+Runtime Error
+  No dbt_project.yml found at expected path C:\Users\qq\Angela\2026 Job\DE学习\Salesforce pipeline\pipeline9\dbt_project.yml
+  Verify that each entry within packages.yml (and their transitive dependencies) contains a file named dbt_project.yml
+  
+[0m20:33:04.927292 [debug] [MainThread]: Command `dbt deps` failed at 20:33:04.927292 after 0.13 seconds
+[0m20:33:04.927292 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'end', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x00000203EEA780E0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x00000203EDAA3830>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x00000203EDAA1940>]}
+[0m20:33:04.927292 [debug] [MainThread]: Flushing usage events
+[0m20:33:06.168966 [debug] [MainThread]: An error was encountered while trying to flush usage events

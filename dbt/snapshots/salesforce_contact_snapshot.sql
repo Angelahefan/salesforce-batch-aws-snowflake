@@ -1,0 +1,28 @@
+{% snapshot salesforce_contact_snapshot %}
+
+{{
+    config(
+        target_schema='snapshots',
+        unique_key='contact_id',
+        strategy='timestamp',
+        updated_at='system_modstamp',
+        invalidate_hard_deletes=True
+    )
+}}
+
+-- Track history of business attributes only; batch-level lineage columns are excluded
+-- so that a new load of unchanged data does not create a new version.
+select
+    contact_id,
+    account_id,
+    first_name,
+    last_name,
+    email,
+    title,
+    is_deleted,
+    system_modstamp,
+    _source_system,
+    _ingested_at
+from {{ ref('stg_salesforce__contact') }}
+
+{% endsnapshot %}

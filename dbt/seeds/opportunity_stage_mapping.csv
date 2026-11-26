@@ -1,0 +1,4 @@
+source_stage,standard_stage,stage_group,is_closed,is_won
+Prospecting,Prospecting,Early Pipeline,false,false
+Proposal,Proposal,Mid Pipeline,false,false
+Negotiation,Negotiation,Late Pipeline,false,false
