@@ -17,7 +17,9 @@ invoking Airflow task fails and retries per DAG policy.
 from __future__ import annotations
 
 import json
+import os
 import sys
+from contextlib import contextmanager
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -37,6 +39,61 @@ def _steps():
     }
 
 
+STATE_STEPS = {"simulate", "prepare", "extract", "bootstrap", "daily"}
+
+
+def _state_key() -> str:
+    from ingestion.config import get_cdc_prefix
+
+    return f"{get_cdc_prefix()}/state/simulator/simulator.db"
+
+
+@contextmanager
+def _simulator_state(step: str):
+    """Persist simulator SQLite state in S3 across Lambda invocations.
+
+    Lambda /tmp is ephemeral, so when STORAGE_BACKEND=s3 the state DB is
+    downloaded from ``<prefix>/state/simulator/simulator.db`` before the
+    step (if it exists) and uploaded back only after the step succeeds,
+    via conditional put (IfMatch on the downloaded version, IfNoneMatch
+    on first creation). A failed step never overwrites stored state; a
+    concurrent writer makes the upload fail loudly instead of clobbering.
+    Local backend is unchanged (file already persists on disk).
+    """
+    from ingestion.config import get_storage_backend
+
+    if step not in STATE_STEPS or get_storage_backend() != "s3":
+        yield
+        return
+    from ingestion.storage import StaleWriterError, get_storage
+
+    storage = get_storage()
+    key = _state_key()
+    db_path = Path(os.getenv("SIMULATOR_DB_PATH", "/tmp/simulator.db"))
+    os.environ["SIMULATOR_DB_PATH"] = str(db_path)
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    for suffix in ("", "-wal", "-shm", "-journal"):
+        Path(str(db_path) + suffix).unlink(missing_ok=True)
+    head = storage.head(key)
+    version = head["version"] if head else None
+    if head is not None:
+        data = storage.get_bytes(key)
+        if data is None:
+            raise StaleWriterError(f"simulator state {key} vanished")
+        db_path.write_bytes(data)
+    yield  # step runs; exception here skips the upload below
+    if not db_path.is_file():
+        return
+    data = db_path.read_bytes()
+    if version is None:
+        new_version = storage.put_bytes_if_absent(key, data)
+    else:
+        new_version = storage.put_bytes_if_match(key, data, version)
+    if new_version is None:
+        raise StaleWriterError(
+            f"simulator state {key} changed concurrently; upload refused")
+
+
 def handler(event, context=None):
     event = event or {}
     step = event.get("step")
@@ -45,7 +102,8 @@ def handler(event, context=None):
         raise ValueError(f"unknown step {step!r}; expected {sorted(steps)}")
     if step != "dbt" and not event.get("logical_date"):
         raise ValueError("logical_date (YYYY-MM-DD) is required")
-    result = steps[step](event)
+    with _simulator_state(step):
+        result = steps[step](event)
     return {"statusCode": 200, "step": step,
             "body": json.loads(json.dumps(result, default=str))}
 

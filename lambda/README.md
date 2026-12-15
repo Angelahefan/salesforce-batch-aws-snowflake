@@ -8,7 +8,7 @@ Package (from repo root):
 ```bash
 mkdir -p build/lambda
 cp -r lambda/runner.py dags ingestion bootstrap salesforce_simulator build/lambda/
-pip install pyarrow -t build/lambda/   # boto3 is in the Lambda runtime
+pip install pyarrow --platform manylinux2014_aarch64 --only-binary=:all: --python-version 3.12 -t build/lambda/  # arm64; boto3 is in the Lambda runtime
 cd build/lambda && zip -r ../salesforce-cdc-runner.zip . && cd ../..
 ```
 
@@ -16,9 +16,13 @@ Notes / verify in account:
 - `dbt` step needs dbt-core + adapter in the package (large); if the zip
   exceeds Lambda limits, run dbt in an on-demand ECS Fargate task with
   public IP instead — still no NAT.
-- Simulator SQLite state must persist between invocations: sync
-  `state/simulator.db` to/from S3 (`salesforce-cdc/state/simulator/`)
-  around the simulate step, or move state to the storage adapter.
-  Phase 3 local code keeps the file path env-configurable for this.
-- Env vars: `STORAGE_BACKEND=s3`, `S3_RAW_BUCKET`, `CDC_PREFIX`,
-  `INITIAL_LOAD_CUTOFF`. Secrets via Lambda env / Secrets Manager only.
+- Simulator SQLite state persists in S3: when `STORAGE_BACKEND=s3`,
+  `runner.py` downloads `salesforce-cdc/state/simulator/simulator.db`
+  to `SIMULATOR_DB_PATH` (default `/tmp/simulator.db`) before
+  simulate/prepare/extract/bootstrap/daily steps and uploads it back
+  after success via conditional put (IfMatch/IfNoneMatch); a failed
+  step never overwrites stored state.
+- Env vars: `STORAGE_BACKEND=s3`, `S3_RAW_BUCKET=angela-salesforce-cdc`,
+  `CDC_PREFIX=salesforce-cdc`, `INITIAL_LOAD_CUTOFF=2026-06-01T00:00:00Z`,
+  `SIMULATOR_DB_PATH=/tmp/simulator.db`, `AWS_REGION=ap-southeast-2`.
+  Handler: `runner.handler`. Secrets via Lambda env / Secrets Manager only.
