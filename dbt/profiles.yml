@@ -13,10 +13,10 @@ sales_analytics:
       account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
       user: "{{ env_var('SNOWFLAKE_USER') }}"
       password: "{{ env_var('SNOWFLAKE_PASSWORD') }}"
-      role: "{{ env_var('SNOWFLAKE_ROLE') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE', 'SALESFORCE_TRANSFORMER') }}"
       database: SALESFORCE_ANALYTICS_DB
-      schema: "{{ env_var('SNOWFLAKE_SCHEMA') }}"
-      threads: 10
+      schema: "{{ env_var('SNOWFLAKE_SCHEMA', 'BRONZE') }}"
+      threads: 4
       warehouse: SALESFORCE_COMPUTE_XSMALL
       client_session_keep_alive: false
 
@@ -25,10 +25,10 @@ sales_analytics:
       account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
       user: "{{ env_var('SNOWFLAKE_USER') }}"
       password: "{{ env_var('SNOWFLAKE_PASSWORD') }}"
-      role: "{{ env_var('SNOWFLAKE_ROLE') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE', 'SALESFORCE_TRANSFORMER') }}"
       database: SALESFORCE_ANALYTICS_DB
-      schema: SOURCE
-      threads: 10
+      schema: BRONZE
+      threads: 4
       warehouse: SALESFORCE_COMPUTE_XSMALL
       client_session_keep_alive: false
       query_tag: github_action_deploy
@@ -38,10 +38,10 @@ sales_analytics:
       account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
       user: "{{ env_var('SNOWFLAKE_USER') }}"
       password: "{{ env_var('SNOWFLAKE_PASSWORD') }}"
-      role: "{{ env_var('SNOWFLAKE_ROLE') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE', 'SALESFORCE_TRANSFORMER') }}"
       database: SALESFORCE_ANALYTICS_DB
-      schema: STAGING
-      threads: 10
+      schema: BRONZE
+      threads: 4
       warehouse: SALESFORCE_COMPUTE_XSMALL
       client_session_keep_alive: false
       query_tag: github_action_ci

@@ -21,7 +21,7 @@ models:
 
 seeds:
   sales_analytics:
-    +schema: reference
+    +schema: gold
 
 snapshots:
   sales_analytics:

@@ -10,11 +10,11 @@ with recursive ranked as (
 ),
 merged as (
     select record_id, rn, valid_from, change_type, history_origin, version_key,
-           cast(payload_json as json) as merged_payload
+           payload_json as merged_payload
     from ranked where rn = 1
     union all
     select r.record_id, r.rn, r.valid_from, r.change_type, r.history_origin, r.version_key,
-           json_merge_patch(m.merged_payload, cast(r.payload_json as json))
+           {{ merge_payload('m.merged_payload', 'r.payload_json', ['id', 'account_id', 'first_name', 'last_name', 'email', 'title', 'is_deleted', 'created_date', 'system_modstamp']) }}
     from ranked r join merged m
       on m.record_id = r.record_id and r.rn = m.rn + 1
 ),
@@ -27,15 +27,15 @@ versions as (
 select
     record_id as contact_id,
     version_key,
-    json_extract_string(cast(merged_payload as varchar), '$.account_id') as account_id,
-        json_extract_string(cast(merged_payload as varchar), '$.first_name') as first_name,
-        json_extract_string(cast(merged_payload as varchar), '$.last_name') as last_name,
-        json_extract_string(cast(merged_payload as varchar), '$.email') as email,
-        json_extract_string(cast(merged_payload as varchar), '$.title') as title,
-    coalesce(cast(json_extract(cast(merged_payload as varchar), '$.is_deleted') as boolean),
+    {{ json_string('merged_payload', 'account_id') }} as account_id,
+        {{ json_string('merged_payload', 'first_name') }} as first_name,
+        {{ json_string('merged_payload', 'last_name') }} as last_name,
+        {{ json_string('merged_payload', 'email') }} as email,
+        {{ json_string('merged_payload', 'title') }} as title,
+    coalesce({{ json_typed('merged_payload', 'is_deleted', 'boolean') }},
              change_type = 'DELETE') as is_deleted,
-    cast(json_extract_string(cast(merged_payload as varchar), '$.created_date') as timestamp) as created_date,
-    cast(json_extract_string(cast(merged_payload as varchar), '$.system_modstamp') as timestamp) as system_modstamp,
+    {{ json_timestamp('merged_payload', 'created_date') }} as created_date,
+    {{ json_timestamp('merged_payload', 'system_modstamp') }} as system_modstamp,
     change_type, history_origin, history_complete_from,
     valid_from, valid_to,
     valid_to is null as is_current

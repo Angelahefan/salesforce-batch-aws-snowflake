@@ -1,7 +1,7 @@
 {{ config(materialized='view') }}
 -- Deduped, ordered change log for Opportunity: baseline version + CDC events.
 with baseline as (
-    select record_id, cast(observed_at as timestamp) as valid_from,
+    select record_id, {{ parse_timestamp('observed_at') }} as valid_from,
            0 as sequence_number, 'BASELINE' as change_type,
            'INITIAL_SNAPSHOT' as history_origin, payload_json,
            snapshot_id as version_key

@@ -8,6 +8,9 @@ sources:
     loaded_at_field: ingested_at
     tables:
       - name: raw_cdc_events
+        # Snowflake RAW table is CDC_EVENTS; DuckDB local mirror keeps raw_ prefix.
+        identifier: "{{ 'CDC_EVENTS' if target.type == 'snowflake' else 'raw_cdc_events' }}"
         description: Append-only CDC events landed from Phase 1 extract.
       - name: raw_initial_snapshot
+        identifier: "{{ 'INITIAL_SNAPSHOT' if target.type == 'snowflake' else 'raw_initial_snapshot' }}"
         description: Scoped initial snapshot baseline, separate from CDC events.
