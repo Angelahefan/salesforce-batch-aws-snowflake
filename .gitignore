@@ -11,3 +11,13 @@ terraform.tfvars
 dbt/target/
 dbt/logs/
 dbt/dbt_packages/
+*.duckdb
+*.duckdb.wal
+*.db
+*.sqlite
+*.sqlite3
+*.parquet
+state/
+logs/
+local_landing/
+dbt/.user.yml

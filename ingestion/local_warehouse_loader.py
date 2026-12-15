@@ -1,7 +1,10 @@
 import os
 from pathlib import Path
+
 import duckdb
+
 from .config import get_bucket, get_local_s3_root, get_prefix
+
 OBJECTS = ["account", "contact", "opportunity", "opportunity_line_item"]
 def warehouse_path():
     return Path(os.getenv("LOCAL_WAREHOUSE_PATH", str(Path(__file__).resolve().parents[1]/"data"/"warehouse.duckdb")))

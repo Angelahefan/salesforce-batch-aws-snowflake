@@ -1,7 +1,8 @@
 import os
 import uuid
-from datetime import datetime, timezone
+
 from snowflake.connector import connect
+
 OBJECTS=["account","contact","opportunity","opportunity_line_item"]
 def connection():
     return connect(account=os.environ["SNOWFLAKE_ACCOUNT"],user=os.environ["SNOWFLAKE_USER"],password=os.environ["SNOWFLAKE_PASSWORD"],role=os.getenv("SNOWFLAKE_ROLE","SALESFORCE_TRANSFORMER"),warehouse=os.getenv("SNOWFLAKE_WAREHOUSE","SALESFORCE_COMPUTE_SMALL"),database=os.getenv("SNOWFLAKE_DATABASE","SALESFORCE_ANALYTICS_DB"),schema="RAW")

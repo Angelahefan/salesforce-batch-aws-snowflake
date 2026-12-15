@@ -1,7 +1,6 @@
 import os
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -40,3 +39,14 @@ def get_aws_region() -> str:
         "AWS_REGION",
         "ap-southeast-2",
     )
+
+DEFAULT_INITIAL_LOAD_CUTOFF = "2026-06-01T00:00:00Z"
+
+
+def get_initial_load_cutoff() -> str:
+    """Configurable bootstrap cutoff (ADR-010); never hardcoded downstream."""
+    return os.getenv("INITIAL_LOAD_CUTOFF", DEFAULT_INITIAL_LOAD_CUTOFF)
+
+
+def get_source_mode() -> str:
+    return os.getenv("SOURCE_MODE", "simulator")
