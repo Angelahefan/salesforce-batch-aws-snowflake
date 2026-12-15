@@ -1,44 +1,46 @@
 version: 2
-
 models:
-  - name: stg_salesforce__account
-    description: "Cleaned and standardised Salesforce account records sourced from raw.account."
+  - name: silver_account_current
     columns:
       - name: account_id
         tests: [unique, not_null]
-
-  - name: stg_salesforce__contact
-    description: "Cleaned and standardised Salesforce contact records sourced from raw.contact."
+  - name: silver_account_history
+    columns:
+      - name: account_id
+        tests: [not_null]
+      - name: history_origin
+        tests:
+          - accepted_values: {values: ['INITIAL_SNAPSHOT', 'CDC']}
+  - name: silver_contact_current
     columns:
       - name: contact_id
         tests: [unique, not_null]
-      - name: account_id
+  - name: silver_contact_history
+    columns:
+      - name: contact_id
+        tests: [not_null]
+      - name: history_origin
         tests:
-          - relationships:
-              arguments:
-                to: ref('stg_salesforce__account')
-                field: account_id
-
-  - name: stg_salesforce__opportunity
-    description: "Cleaned and standardised Salesforce opportunity records sourced from raw.opportunity."
+          - accepted_values: {values: ['INITIAL_SNAPSHOT', 'CDC']}
+  - name: silver_opportunity_current
     columns:
       - name: opportunity_id
         tests: [unique, not_null]
-      - name: account_id
+  - name: silver_opportunity_history
+    columns:
+      - name: opportunity_id
+        tests: [not_null]
+      - name: history_origin
         tests:
-          - relationships:
-              arguments:
-                to: ref('stg_salesforce__account')
-                field: account_id
-
-  - name: stg_salesforce__opportunity_line_item
-    description: "Cleaned and standardised Salesforce opportunity line item records sourced from raw.opportunity_line_item."
+          - accepted_values: {values: ['INITIAL_SNAPSHOT', 'CDC']}
+  - name: silver_opportunity_line_item_current
     columns:
       - name: opportunity_line_item_id
         tests: [unique, not_null]
-      - name: opportunity_id
+  - name: silver_opportunity_line_item_history
+    columns:
+      - name: opportunity_line_item_id
+        tests: [not_null]
+      - name: history_origin
         tests:
-          - relationships:
-              arguments:
-                to: ref('stg_salesforce__opportunity')
-                field: opportunity_id
+          - accepted_values: {values: ['INITIAL_SNAPSHOT', 'CDC']}

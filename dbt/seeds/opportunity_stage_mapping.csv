@@ -1,4 +1,7 @@
 source_stage,standard_stage,stage_group,is_closed,is_won
 Prospecting,Prospecting,Early Pipeline,false,false
+Qualification,Qualification,Early Pipeline,false,false
 Proposal,Proposal,Mid Pipeline,false,false
 Negotiation,Negotiation,Late Pipeline,false,false
+Closed Won,Closed Won,Closed,true,true
+Closed Lost,Closed Lost,Closed,true,false

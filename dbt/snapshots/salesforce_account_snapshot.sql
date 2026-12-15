@@ -1,3 +1,5 @@
+{{ config(enabled=false) }}
+-- Disabled Phase 2: event-derived SCD2 is authoritative (ADR-009).
 {% snapshot salesforce_account_snapshot %}
 
 {{

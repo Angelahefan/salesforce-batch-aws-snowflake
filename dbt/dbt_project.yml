@@ -14,11 +14,7 @@ models:
       +schema: bronze
       +materialized: view
     silver:
-      staging:
-        +schema: silver
-        +materialized: view
-      core:
-        +schema: silver
+      +schema: silver
     gold:
       +schema: gold
       +materialized: table
@@ -29,6 +25,7 @@ seeds:
 
 snapshots:
   sales_analytics:
+    +enabled: false
     +target_schema: snapshots
 
 vars:

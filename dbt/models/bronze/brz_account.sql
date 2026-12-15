@@ -1,23 +1,15 @@
 {{ config(materialized='view') }}
-
--- Bronze view: preserve source values and append operational lineage metadata.
+-- Typed Account CDC events.
 select
-    account_id,
-    account_name,
-    industry,
-    billing_country,
-    annual_revenue,
-    system_modstamp,
-    is_deleted,
-    replay_id,
-    object_name,
-    record_id,
-    change_type,
-    event_time,
-    ingested_at,
-    'salesforce' as _source_system,
-    'raw.account_cdc' as _source_relation,
-    coalesce(cast(ingested_at as timestamp), current_timestamp) as _ingested_at,
-    '{{ invocation_id }}' as _batch_id,
-    current_timestamp as _dbt_loaded_at
-from {{ source('raw', 'account_cdc') }}
+    event_key, record_id as account_id, change_type, commit_timestamp,
+    sequence_number, replay_id, changed_fields_json, payload_json,
+    json_extract_string(payload_json, '$.name') as name,
+        json_extract_string(payload_json, '$.industry') as industry,
+        json_extract_string(payload_json, '$.billing_country') as billing_country,
+        cast(json_extract(payload_json, '$.annual_revenue') as double) as annual_revenue,
+    cast(json_extract(payload_json, '$.is_deleted') as boolean) as is_deleted,
+    cast(json_extract_string(payload_json, '$.created_date') as timestamp) as created_date,
+    cast(json_extract_string(payload_json, '$.system_modstamp') as timestamp) as system_modstamp,
+    ingested_at
+from {{ ref('bronze_cdc_events') }}
+where object_name = 'Account'

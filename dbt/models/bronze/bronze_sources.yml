@@ -1,11 +1,13 @@
 version: 2
-
 sources:
   - name: raw
-    description: Raw Salesforce sales extracts loaded by the ingestion process.
     schema: raw
+    freshness:
+      warn_after: {count: 26, period: hour}
+      error_after: {count: 50, period: hour}
+    loaded_at_field: ingested_at
     tables:
-      - name: account_cdc
-      - name: contact_cdc
-      - name: opportunity_cdc
-      - name: opportunity_line_item_cdc
+      - name: raw_cdc_events
+        description: Append-only CDC events landed from Phase 1 extract.
+      - name: raw_initial_snapshot
+        description: Scoped initial snapshot baseline, separate from CDC events.

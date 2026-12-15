@@ -1,44 +1,24 @@
 {{ config(materialized='view') }}
-
-with source as (
-    select * from {{ ref('brz_account') }}
+-- Deduped, ordered change log for Account: baseline version + CDC events.
+with baseline as (
+    select record_id, cast(observed_at as timestamp) as valid_from,
+           0 as sequence_number, 'BASELINE' as change_type,
+           'INITIAL_SNAPSHOT' as history_origin, payload_json,
+           snapshot_id as version_key
+    from {{ ref('bronze_initial_snapshot') }}
+    where object_name = 'Account'
 ),
-cleaned as (
-    -- Clean account attributes and retain timestamp precision for CDC ordering.
-    select
-        trim(account_id) as account_id,
-        trim(account_name) as account_name,
-        trim(industry) as industry,
-        upper(trim(billing_country)) as billing_country,
-        cast(annual_revenue as decimal(18, 2)) as annual_revenue,
-        cast(system_modstamp as timestamp) as system_modstamp,
-        cast(is_deleted as boolean) as is_deleted,
-        cast(replay_id as bigint) as replay_id,
-        trim(object_name) as object_name,
-        trim(record_id) as record_id,
-        upper(trim(change_type)) as change_type,
-        cast(event_time as timestamp) as event_time,
-        cast(ingested_at as timestamp) as ingested_at,
-        _source_system,
-        _source_relation,
-        _ingested_at,
-        _batch_id,
-        _dbt_loaded_at
-    from source
-),
-ranked as (
-    -- Keep the latest CDC version of each account.
-    select
-        *,
-        row_number() over (
-            partition by account_id
-            order by system_modstamp desc, replay_id desc, _ingested_at desc
-        ) as rn
-    from cleaned
+events as (
+    select record_id, commit_timestamp as valid_from, sequence_number,
+           change_type, 'CDC' as history_origin, payload_json, event_key as version_key,
+           row_number() over (partition by event_key order by ingested_at) as rn
+    from {{ ref('bronze_cdc_events') }}
+    where object_name = 'Account'
 )
-select
-    a.* exclude (rn)
-from ranked a
-where a.rn = 1
-  and a.account_id is not null
-  and trim(a.account_id) <> ''
+select record_id, valid_from, sequence_number, change_type, history_origin,
+       payload_json, version_key
+from baseline
+union all
+select record_id, valid_from, sequence_number, change_type, history_origin,
+       payload_json, version_key
+from events where rn = 1

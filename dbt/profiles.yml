@@ -29,7 +29,7 @@ sales_analytics:
       database: SALESFORCE_ANALYTICS_DB
       schema: SOURCE
       threads: 10
-      warehouse: SALESFORCE_COMPUTE_MEDIUM
+      warehouse: SALESFORCE_COMPUTE_XSMALL
       client_session_keep_alive: false
       query_tag: github_action_deploy
 
@@ -42,6 +42,6 @@ sales_analytics:
       database: SALESFORCE_ANALYTICS_DB
       schema: STAGING
       threads: 10
-      warehouse: SALESFORCE_COMPUTE_SMALL
+      warehouse: SALESFORCE_COMPUTE_XSMALL
       client_session_keep_alive: false
       query_tag: github_action_ci
