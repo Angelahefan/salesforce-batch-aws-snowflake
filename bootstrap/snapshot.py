@@ -183,3 +183,70 @@ def reconcile_overlap(
         "history_inputs": history_inputs,
         "buffered_event_count": len(events),
     }
+
+
+def write_snapshot_storage(rows, storage, cutoff, observed_at, prefix=None):
+    """Phase 3: immutable snapshot objects + manifest via storage adapter.
+
+    Same deterministic snapshot_id and layout as write_snapshot, under
+    <prefix>/bootstrap/snapshot_id=<id>/object=<obj>/part-0000.parquet.
+    Rerun with identical rows rewrites nothing (put_immutable no-op).
+    """
+    import io
+
+    from ingestion.config import get_cdc_prefix
+    from ingestion.storage import Manifest, publish_manifest, put_immutable
+
+    parse_ts(observed_at)
+    prefix = (prefix or get_cdc_prefix()).strip("/")
+    snapshot_id = snapshot_id_for(rows, cutoff)
+    counts: dict[str, int] = {}
+    for row in rows:
+        counts[row["object_name"]] = counts.get(row["object_name"], 0) + 1
+    files = []
+    for object_name in sorted(counts):
+        obj_rows = [r for r in rows if r["object_name"] == object_name]
+        table = pa.Table.from_pylist(
+            [{
+                "snapshot_id": snapshot_id, "object_name": object_name,
+                "record_id": r["id"], "scope_reason": r["scope_reason"],
+                "system_modstamp": r["system_modstamp"],
+                "created_date": r["created_date"],
+                "is_deleted": bool(r.get("is_deleted", False)),
+                "history_origin": "INITIAL_SNAPSHOT",
+                "observed_at": observed_at,
+                "payload_json": json.dumps(
+                    {k: v for k, v in r.items()
+                     if k not in ("object_name", "scope_reason")},
+                    sort_keys=True),
+            } for r in obj_rows], schema=SNAPSHOT_SCHEMA)
+        buffer = io.BytesIO()
+        pq.write_table(table, buffer)
+        key = (f"{prefix}/bootstrap/snapshot_id={snapshot_id}"
+               f"/object={object_name}/part-0000.parquet")
+        landed = put_immutable(storage, key, buffer.getvalue())
+        files.append({"key": key, "sha256": landed["sha256"],
+                      "size": landed["size"], "rows": len(obj_rows)})
+    metadata = {
+        "snapshot_id": snapshot_id, "initial_load_cutoff": cutoff,
+        "snapshot_observed_at": observed_at,
+        "history_origin": "INITIAL_SNAPSHOT",
+        "counts_by_object": counts,
+        "closure_count": sum(1 for r in rows
+                             if r["scope_reason"] == "RELATIONSHIP_CLOSURE"),
+        "total_rows": len(rows), "files": files,
+    }
+    put_immutable(
+        storage,
+        f"{prefix}/bootstrap/snapshot_id={snapshot_id}/metadata.json",
+        json.dumps(metadata, indent=2, sort_keys=True).encode(),
+        "application/json")
+    publish_manifest(storage, prefix, Manifest(
+        batch_id=snapshot_id, object_name="__snapshot__",
+        run_date=observed_at[:10], files=files, event_count=len(rows),
+        unique_event_keys=len(rows), replay_id_from=None, replay_id_to=None,
+        kind="snapshot",
+        extra={"initial_load_cutoff": cutoff,
+               "closure_count": metadata["closure_count"],
+               "counts_by_object": counts}))
+    return metadata
