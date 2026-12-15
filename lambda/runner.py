@@ -10,6 +10,12 @@ networking cost. No NAT, no provisioned MWAA, no always-on compute.
 Event payload:
   {"step": "simulate"|"extract"|"bootstrap"|"daily"|"dbt"|"reconcile",
    "logical_date": "YYYY-MM-DD", ...}
+EventBridge Scheduler cannot template a date-only value; it can pass
+``<aws.scheduler.scheduled-time>`` (e.g. ``2026-12-16T02:00:00Z``) as
+``logical_date`` or ``scheduled_time``. The handler normalizes a full
+UTC timestamp to its date, so a 02:00 UTC schedule runs that UTC date
+(13:00 Sydney the same calendar day). MWAA's ``{{ ds }}`` date-only
+payload is unchanged.
 Returns JSON-serializable recon evidence; raises on failure so the
 invoking Airflow task fails and retries per DAG policy.
 """
@@ -20,6 +26,7 @@ import json
 import os
 import sys
 from contextlib import contextmanager
+from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -94,12 +101,23 @@ def _simulator_state(step: str):
             f"simulator state {key} changed concurrently; upload refused")
 
 
+def _normalize_logical_date(event: dict) -> None:
+    """Accept YYYY-MM-DD or a full UTC timestamp; store YYYY-MM-DD."""
+    raw = event.get("logical_date") or event.get("scheduled_time")
+    if not raw:
+        return
+    text = str(raw).strip()
+    # Validate the date part; reject anything that is not a real date.
+    event["logical_date"] = date.fromisoformat(text[:10]).isoformat()
+
+
 def handler(event, context=None):
-    event = event or {}
+    event = dict(event or {})
     step = event.get("step")
     steps = _steps()
     if step not in steps:
         raise ValueError(f"unknown step {step!r}; expected {sorted(steps)}")
+    _normalize_logical_date(event)
     if step != "dbt" and not event.get("logical_date"):
         raise ValueError("logical_date (YYYY-MM-DD) is required")
     with _simulator_state(step):

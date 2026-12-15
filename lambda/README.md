@@ -24,5 +24,14 @@ Notes / verify in account:
   step never overwrites stored state.
 - Env vars: `STORAGE_BACKEND=s3`, `S3_RAW_BUCKET=angela-salesforce-cdc`,
   `CDC_PREFIX=salesforce-cdc`, `INITIAL_LOAD_CUTOFF=2026-06-01T00:00:00Z`,
-  `SIMULATOR_DB_PATH=/tmp/simulator.db`, `AWS_REGION=ap-southeast-2`.
+  `SIMULATOR_DB_PATH=/tmp/simulator.db`. Do NOT set `AWS_REGION` —
+  Lambda reserves it and rejects the save; the runtime supplies the
+  function's region automatically.
   Handler: `runner.handler`. Secrets via Lambda env / Secrets Manager only.
+- EventBridge Scheduler fallback (if MWAA Serverless is unavailable on
+  the account plan): schedule `cron(0 2 * * ? *)` in UTC, target this
+  Lambda, payload
+  `{"step": "daily", "logical_date": "<aws.scheduler.scheduled-time>"}`.
+  The runner normalizes the timestamp to its UTC date. Note this loses
+  Airflow catchup: a missed day does not auto-replay (run that date
+  manually), unlike the MWAA DAG's catchup=true.
