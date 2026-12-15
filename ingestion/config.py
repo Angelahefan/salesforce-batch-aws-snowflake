@@ -50,3 +50,8 @@ def get_initial_load_cutoff() -> str:
 
 def get_source_mode() -> str:
     return os.getenv("SOURCE_MODE", "simulator")
+
+
+def get_cdc_prefix() -> str:
+    """Architecture §5.1 prefix for landing/state/manifests."""
+    return os.getenv("CDC_PREFIX", "salesforce-cdc").strip("/")

@@ -1,0 +1,88 @@
+# Local Airflow for DAG development (Phase 3). Dev only — cloud daily
+# runs on MWAA Serverless (docs/mwaa-serverless.md); no NAT, no always-on
+# cloud compute. Pinned versions; upgrade deliberately.
+x-airflow-common: &airflow-common
+  image: apache/airflow:3.1.3-python3.12
+  environment:
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
+    AIRFLOW__CORE__FERNET_KEY: ""
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    # Pipeline env (local backend; set STORAGE_BACKEND=s3 + bucket to
+    # exercise the S3 adapter with your own credentials — never commit).
+    STORAGE_BACKEND: ${STORAGE_BACKEND:-local}
+    S3_RAW_BUCKET: ${S3_RAW_BUCKET:-salesforce-analytics-raw-local}
+    CDC_PREFIX: ${CDC_PREFIX:-salesforce-cdc}
+    INITIAL_LOAD_CUTOFF: ${INITIAL_LOAD_CUTOFF:-2026-06-01T00:00:00Z}
+    SIMULATOR_DB_PATH: /opt/airflow/state/simulator.db
+    LOCAL_S3_ROOT: /opt/airflow/local_s3
+    LOCAL_LANDING_ROOT: /opt/airflow/local_landing
+    LOCAL_WAREHOUSE_PATH: /opt/airflow/data/warehouse.duckdb
+  volumes:
+    - ./dags:/opt/airflow/dags
+    - ./ingestion:/opt/airflow/ingestion
+    - ./bootstrap:/opt/airflow/bootstrap
+    - ./salesforce_simulator:/opt/airflow/salesforce_simulator
+    - ./dbt:/opt/airflow/dbt
+    - airflow-state:/opt/airflow/state
+    - airflow-local-s3:/opt/airflow/local_s3
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "airflow"]
+      interval: 5s
+      retries: 10
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+  airflow-init:
+    <<: *airflow-common
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        airflow db migrate &&
+        airflow users create --username admin --password admin \
+          --firstname Admin --lastname User --role Admin \
+          --email admin@example.test || true
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  airflow-api-server:
+    <<: *airflow-common
+    command: api-server
+    ports:
+      - "8080:8080"
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+
+  airflow-scheduler:
+    <<: *airflow-common
+    command: scheduler
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+
+  airflow-dag-processor:
+    <<: *airflow-common
+    command: dag-processor
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+
+volumes:
+  postgres-data:
+  airflow-state:
+  airflow-local-s3:

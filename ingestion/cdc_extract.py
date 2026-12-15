@@ -148,3 +148,113 @@ def extract_all(
         "total_landed": sum(r["landed"] for r in per_object),
         "per_object": per_object,
     }
+
+
+# --------------------------------------------------------------------------
+# Phase 3: storage-backed extract with manifest + CAS checkpoint (§5.2)
+# --------------------------------------------------------------------------
+def _parquet_bytes(events: list[CdcEvent], batch_id: str) -> bytes:
+    import io
+
+    table = pa.Table.from_pylist(_event_rows(events, batch_id),
+                                 schema=EVENT_SCHEMA)
+    buffer = io.BytesIO()
+    pq.write_table(table, buffer)
+    return buffer.getvalue()
+
+
+def extract_object_storage(
+    events: list[CdcEvent],
+    object_name: str,
+    storage,
+    run_date: date,
+    prefix: str | None = None,
+    limit: int = 10_000,
+    _fail_at: str | None = None,
+) -> dict[str, Any]:
+    """Land one object's next batch via the storage adapter.
+
+    Protocol: immutable Parquet object -> immutable manifest -> CAS-advance
+    extract checkpoint. Crash points for recovery tests (_fail_at):
+    'before_manifest' | 'after_manifest' | 'after_checkpoint'. A retry
+    re-derives the same deterministic batch_id, reuses immutable objects,
+    verifies manifest checksums, and advances the checkpoint exactly once;
+    no new unique event_keys are ever produced by a retry.
+    """
+    from ingestion.config import get_cdc_prefix
+    from ingestion.storage import (
+        CheckpointStore,
+        Manifest,
+        publish_manifest,
+        put_immutable,
+        read_manifest,
+        verify_manifest_files,
+    )
+
+    prefix = (prefix or get_cdc_prefix()).strip("/")
+    checkpoints = CheckpointStore(storage, prefix)
+    current, version = checkpoints.read("extract", object_name)
+    before = int(current["replay_id"])
+    pending = sorted(
+        (e for e in events
+         if e.object_name == object_name and int(e.replay_id) > before),
+        key=lambda e: int(e.replay_id))[:limit]
+    if not pending:
+        return {"object_name": object_name, "extracted": 0, "landed": 0,
+                "checkpoint_before": before, "checkpoint_after": before,
+                "batch_id": None, "by_change_type": {}}
+
+    batch_id = batch_id_for(object_name, pending)
+    run = run_date.isoformat()
+    data_key = (f"{prefix}/landing/object={object_name}/run_date={run}"
+                f"/batch_id={batch_id}/part-0000.parquet")
+    landed = put_immutable(storage, data_key,
+                           _parquet_bytes(pending, batch_id))
+    if _fail_at == "before_manifest":
+        raise RuntimeError("injected crash after landing, before manifest")
+
+    manifest = Manifest(
+        batch_id=batch_id, object_name=object_name, run_date=run,
+        files=[{"key": data_key, "sha256": landed["sha256"],
+                "size": landed["size"], "rows": len(pending)}],
+        event_count=len(pending),
+        unique_event_keys=len({e.event_key for e in pending}),
+        replay_id_from=before,
+        replay_id_to=int(pending[-1].replay_id),
+        by_change_type=dict(Counter(e.change_type.value for e in pending)),
+    )
+    existing = read_manifest(storage, prefix, object_name, run, batch_id)
+    if existing is not None:
+        problems = verify_manifest_files(storage, existing)
+        if problems:
+            raise RuntimeError(f"manifest verification failed: {problems}")
+        manifest = existing
+    else:
+        publish_manifest(storage, prefix, manifest)
+    if _fail_at == "after_manifest":
+        raise RuntimeError("injected crash after manifest, before checkpoint")
+
+    after = int(pending[-1].replay_id)
+    checkpoints.advance("extract", object_name, after, version,
+                        batch_id=batch_id)
+    if _fail_at == "after_checkpoint":
+        raise RuntimeError("injected crash after checkpoint advance")
+    return {
+        "object_name": object_name, "extracted": len(pending),
+        "landed": len(pending),
+        "unique_event_keys": manifest.unique_event_keys,
+        "checkpoint_before": before, "checkpoint_after": after,
+        "batch_id": batch_id, "manifest_files": manifest.files,
+        "by_change_type": manifest.by_change_type,
+    }
+
+
+def extract_all_storage(events, storage, run_date, prefix=None,
+                        limit=10_000) -> dict[str, Any]:
+    per_object = [extract_object_storage(events, obj, storage, run_date,
+                                         prefix=prefix, limit=limit)
+                  for obj in OBJECTS]
+    return {"run_date": run_date.isoformat(),
+            "total_extracted": sum(r["extracted"] for r in per_object),
+            "total_landed": sum(r["landed"] for r in per_object),
+            "per_object": per_object}
