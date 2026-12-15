@@ -1,8 +1,12 @@
 # MWAA Serverless workflow draft + compatibility checklist
 
-Status: DRAFT — verify every checklist item in the actual AWS account
-(ap-southeast-2) before committing. Do not assume local Airflow
-operators work unchanged (phase plan §3.3).
+Status: DORMANT (2026-12-15) — workflow creation in the account failed with
+`SubscriptionRequiredException`, most likely an AWS Free account plan
+restriction (Sydney ap-southeast-2 is a supported region; MWAA has no free
+tier). Cloud scheduling moved to EventBridge Scheduler → Lambda
+(architecture ADR-013); Airflow DAGs run locally via Docker Compose only.
+This document is retained as the design note if the account later moves to
+a Paid plan. Checklist below was not completed in-account.
 
 ## Design (lowest cost, no NAT)
 

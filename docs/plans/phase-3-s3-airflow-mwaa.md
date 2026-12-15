@@ -1,5 +1,7 @@
 # Phase 3 — AWS S3, Airflow orchestration and CI
 
+
+**Status (2026-12-15): Code complete and pushed; cloud partially verified.** S3/IAM/Lambda created, Lambda daily+bootstrap manually verified against S3, CI green, Terraform IaC added with import blocks. MWAA Serverless blocked (`SubscriptionRequiredException`, likely AWS Free plan) — cloud scheduler is EventBridge Scheduler → Lambda daily 13:00 Sydney (ADR-013); Airflow DAGs local Docker only. **Pending:** 3 consecutive scheduled runs from 2026-12-16.
 **Goal:** Durable cloud landing with reproducible, retry-safe orchestration; no Snowflake trial yet.
 
 ## 3.1 S3 and IAM

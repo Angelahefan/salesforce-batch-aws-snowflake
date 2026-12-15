@@ -1,5 +1,7 @@
 # Phase 0 Audit — salesforce-batch-aws-snowflake (2026-12-15)
 
+
+**Status (2026-12-15): Complete.** Findings acted on in Phases 1–3; retained as the audit record.
 Baseline: `docs/architecture.md` (revised 2026-12-15). Repo state at audit:
 single commit `5862963` ("new update"), 99 tracked files, plus untracked
 `docs/architecture.md` + `docs/plans/` (new baseline, not yet pushed).

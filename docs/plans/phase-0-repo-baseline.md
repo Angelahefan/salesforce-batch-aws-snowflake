@@ -1,5 +1,7 @@
 # Phase 0 — Repository baseline and migration audit
 
+
+**Status (2026-12-15): Complete.** Audit in `phase-0-audit.md`; architecture + plans pushed to `main`.
 **Goal:** Establish a reproducible starting point before changing implementation. **Estimate:** 0.5–1 day.
 
 ## Steps

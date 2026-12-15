@@ -1,5 +1,7 @@
 # Phase 1 — Scenario simulator, CDC extraction and local bootstrap
 
+
+**Status (2026-12-15): Complete and pushed** (`0d5fffb`, 15 tests). Simulator is the permanent source per ADR-014.
 **Goal:** Deterministic, replay-safe CDC and June-2026 scoped baseline without cloud services.
 
 ## 1.1 Contracts and fixtures

@@ -1,5 +1,7 @@
 # Phase 5 — Optional real Salesforce Bulk initial load and CDC adapter
 
+
+**Status (2026-12-15): Dormant optional extension.** Adapter code written and fixture-tested (`07de2b4`, 68 tests total) but **no real Salesforce org will be used**; simulator is the source (ADR-014). Do not claim real Salesforce integration.
 **Goal:** Replace simulator source without changing S3/RAW/dbt contracts. Start only if an appropriate Salesforce org is available.
 
 ## 5.1 Org and capability check

@@ -1,5 +1,7 @@
 # Phase 4 — Snowflake RAW, dbt deployment and reconciliation
 
+
+**Status (2026-12-15): Code prepared and pushed** (`531db7e`: setup SQL, manifest COPY loader, dbt cross-adapter macros, trial runbook; prod compile verified offline). **Snowflake trial not registered and nothing run live** — registration deliberately after the 3 scheduled S3 runs.
 **Entry gate:** Phase 1–3 tests and three scheduled cloud runs pass. **Goal:** Cloud analytics on a controlled trial budget.
 
 ## 4.1 Trial and warehouse guardrails

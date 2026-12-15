@@ -1,5 +1,7 @@
 # Cross-cutting standards and runbook checklist
 
+
+**Status (2026-12-15):** Standards applied across Phases 1–5 code; cloud scheduler EventBridge → Lambda (ADR-013), simulator-as-source (ADR-014). Scheduled-run and Snowflake verification still pending.
 ## Data contracts and lineage
 - Keep schema version, source stream identity, event key, commit timestamp, ingestion timestamp, batch ID, snapshot ID, and scope reason available for tracing.
 - Maintain an explicit source-object → S3 → RAW → Bronze → Silver → Gold lineage map.

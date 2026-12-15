@@ -1,5 +1,7 @@
 # Phase 2 — dbt Bronze, Silver, Gold on DuckDB
 
+
+**Status (2026-12-15): Complete and pushed** (`c334574`, dbt build PASS=68 on DuckDB).
 **Goal:** Reproduce correct current state and event-derived history entirely locally.
 
 ## 2.1 Setup and RAW simulation
