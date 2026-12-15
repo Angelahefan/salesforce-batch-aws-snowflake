@@ -21,3 +21,6 @@ state/
 logs/
 local_landing/
 dbt/.user.yml
+.terraform/
+*.tfstate
+*.tfstate.*
