@@ -43,6 +43,24 @@ def test_invalid_date_rejected():
         runner._normalize_logical_date(event)
 
 
+def test_timestamp_with_fractional_seconds_and_z():
+    event = {"step": "daily", "logical_date": "2026-12-16T02:00:00.123Z"}
+    runner._normalize_logical_date(event)
+    assert event["logical_date"] == "2026-12-16"
+
+
+def test_timestamp_with_utc_offset():
+    event = {"step": "daily", "logical_date": "2026-12-16T13:00:00+11:00"}
+    runner._normalize_logical_date(event)
+    assert event["logical_date"] == "2026-12-16"
+
+
+def test_invalid_time_rejected():
+    event = {"step": "daily", "logical_date": "2026-12-16T25:00:00Z"}
+    with pytest.raises(ValueError):
+        runner._normalize_logical_date(event)
+
+
 def test_missing_date_left_missing():
     event = {"step": "daily"}
     runner._normalize_logical_date(event)

@@ -26,7 +26,7 @@ import json
 import os
 import sys
 from contextlib import contextmanager
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -107,8 +107,17 @@ def _normalize_logical_date(event: dict) -> None:
     if not raw:
         return
     text = str(raw).strip()
-    # Validate the date part; reject anything that is not a real date.
-    event["logical_date"] = date.fromisoformat(text[:10]).isoformat()
+    try:
+        parsed = date.fromisoformat(text)
+    except ValueError:
+        # Full timestamp, e.g. EventBridge <aws.scheduler.scheduled-time>
+        # "2026-12-16T02:00:00Z". date.fromisoformat rejects the time
+        # part (and trailing Z), so parse as datetime and take its date
+        # as written (scheduled-time is UTC; 02:00Z is 13:00 Sydney the
+        # same calendar day). Invalid dates/times still raise.
+        iso = text[:-1] + "+00:00" if text[-1:] in ("Z", "z") else text
+        parsed = datetime.fromisoformat(iso).date()
+    event["logical_date"] = parsed.isoformat()
 
 
 def handler(event, context=None):
