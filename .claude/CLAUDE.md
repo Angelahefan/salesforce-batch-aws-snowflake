@@ -1,2 +1,0 @@
-# Salesforce CDC Analytics Pipeline
-Baseline: docs/architecture.md (2026-12-15) + docs/plans/. Architecture changes update docs/architecture.md before code. Simulator (Phase 1) -> scoped June-2026 initial snapshot + CDC bootstrap -> S3 Parquet -> Snowflake RAW -> dbt SCD1/SCD2 -> Kimball marts. Dual checkpoints (ADR-008): extract checkpoint advances on durable landing/manifest; Snowflake load watermark is separate and must not rewind extraction. No NAT gateway, no provisioned MWAA, no Snowflake trial before Phase 3 acceptance.
