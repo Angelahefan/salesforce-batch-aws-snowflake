@@ -5,9 +5,6 @@ requires-python = ">=3.11"
 
 [tool.ruff]
 target-version = "py311"
-# Legacy Astronomer/Cosmos DAGs are archived in Phase 3 (architecture §9);
-# excluded from lint until then, not part of the active design.
-extend-exclude = ["dbt-dags"]
 
 [build-system]
 requires = ["setuptools>=61"]
