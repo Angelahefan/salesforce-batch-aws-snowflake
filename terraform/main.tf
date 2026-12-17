@@ -22,13 +22,13 @@ terraform {
   # `terraform init -migrate-state`. S3 native locking via
   # use_lockfile (Terraform >= 1.10); no DynamoDB table needed.
   #
-  # backend "s3" {
-  #   bucket       = "<terraform-state-bucket>"
-  #   key          = "salesforce-cdc/terraform.tfstate"
-  #   region       = "ap-southeast-2"
-  #   use_lockfile = true
-  #   encrypt      = true
-  # }
+  backend "s3" {
+    bucket       = "angela-terraform-state-597656881242"
+    key          = "salesforce-cdc/terraform.tfstate"
+    region       = "ap-southeast-2"
+    use_lockfile = true
+    encrypt      = true
+  }
 }
 
 provider "aws" {
