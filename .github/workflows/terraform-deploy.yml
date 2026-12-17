@@ -1,6 +1,9 @@
 name: Terraform deploy
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['lambda/**', 'dags/**', 'ingestion/**', 'bootstrap/**', 'salesforce_simulator/**', 'terraform/**']
 permissions:
   id-token: write
   contents: read
