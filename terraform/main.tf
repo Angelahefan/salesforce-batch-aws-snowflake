@@ -7,7 +7,7 @@
 # Lambda function, or schedule.
 
 terraform {
-  required_version = ">= 1.5"
+  required_version = ">= 1.10"
 
   required_providers {
     aws = {
@@ -17,16 +17,17 @@ terraform {
   }
 
   # Local state for now. Bootstrap note: to move state to S3, first
-  # create a dedicated state bucket + DynamoDB lock table (manually
-  # or with a separate bootstrap module — chicken-and-egg), then
-  # uncomment and run `terraform init -migrate-state`.
+  # create a dedicated state bucket (manually or with a separate
+  # bootstrap module — chicken-and-egg), then uncomment and run
+  # `terraform init -migrate-state`. S3 native locking via
+  # use_lockfile (Terraform >= 1.10); no DynamoDB table needed.
   #
   # backend "s3" {
-  #   bucket         = "<terraform-state-bucket>"
-  #   key            = "salesforce-cdc/terraform.tfstate"
-  #   region         = "ap-southeast-2"
-  #   dynamodb_table = "<terraform-lock-table>"
-  #   encrypt        = true
+  #   bucket       = "<terraform-state-bucket>"
+  #   key          = "salesforce-cdc/terraform.tfstate"
+  #   region       = "ap-southeast-2"
+  #   use_lockfile = true
+  #   encrypt      = true
   # }
 }
 
@@ -129,9 +130,10 @@ resource "aws_lambda_function" "runner" {
   # the public internet, which is what avoids NAT gateway cost.
 
   filename = var.lambda_zip_path
-  # Only hash when the zip exists, so `terraform validate`/plan work
-  # in a fresh checkout before the package is built.
-  source_code_hash = fileexists(var.lambda_zip_path) ? filebase64sha256(var.lambda_zip_path) : null
+  # Fail fast if the zip is missing: a null hash would let plan/apply
+  # succeed without deploying code (the 2026-12-16 drift mechanism).
+  # Build the zip before plan/apply.
+  source_code_hash = filebase64sha256(var.lambda_zip_path)
 
   environment {
     variables = {
@@ -237,6 +239,11 @@ import {
 import {
   to = aws_iam_role.lambda
   id = "salesforce-cdc-lambda-role"
+}
+
+import {
+  to = aws_iam_role_policy_attachment.lambda_basic
+  id = "salesforce-cdc-lambda-role/arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
 }
 
 import {

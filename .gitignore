@@ -5,7 +5,6 @@ __pycache__/
 data/*.db
 local_s3/
 .env
-terraform.tfvars
 *.tfstate
 *.tfstate.*
 dbt/target/
@@ -24,3 +23,9 @@ dbt/.user.yml
 .terraform/
 *.tfstate
 *.tfstate.*
+*.tfplan
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+!*.example.tfvars
+salesforce-cdc-runner.zip
