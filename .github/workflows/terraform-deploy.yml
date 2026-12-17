@@ -1,0 +1,61 @@
+name: Terraform deploy
+on:
+  workflow_dispatch:
+permissions:
+  id-token: write
+  contents: read
+concurrency:
+  group: terraform-deploy
+  cancel-in-progress: false
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::597656881242:role/github-actions-salesforce-cdc
+          aws-region: ap-southeast-2
+      - name: Package Lambda zip
+        run: |
+          mkdir -p build/lambda
+          cp -r lambda/runner.py dags ingestion bootstrap salesforce_simulator build/lambda/
+          pip install pyarrow --platform manylinux2014_aarch64 --only-binary=:all: --python-version 3.12 -t build/lambda/
+          cd build/lambda && zip -qr ../../salesforce-cdc-runner.zip . && cd ../..
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.0
+      - name: Terraform plan
+        working-directory: terraform
+        run: |
+          terraform init
+          terraform plan -out=ci.tfplan
+          terraform show -no-color ci.tfplan
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tfplan-and-zip
+          path: |
+            terraform/ci.tfplan
+            salesforce-cdc-runner.zip
+          retention-days: 1
+  apply:
+    needs: plan
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: tfplan-and-zip
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::597656881242:role/github-actions-salesforce-cdc
+          aws-region: ap-southeast-2
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.0
+      - name: Terraform apply saved plan
+        working-directory: terraform
+        run: |
+          terraform init
+          terraform apply ci.tfplan
