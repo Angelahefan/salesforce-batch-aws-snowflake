@@ -202,7 +202,7 @@ resource "aws_scheduler_schedule" "daily" {
 
     retry_policy {
       maximum_event_age_in_seconds = 86400
-      maximum_retry_attempts       = 185
+      maximum_retry_attempts = 0
     }
   }
 }
