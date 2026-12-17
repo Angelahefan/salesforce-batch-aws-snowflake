@@ -62,6 +62,6 @@ MWAA Serverless was the original cloud-orchestration choice but workflow creatio
 | Lambda daily + bootstrap against S3 | ✅ Manually verified 2026-12-15 (10 events; snapshot 16 rows, closure 2) |
 | 3 consecutive scheduled EventBridge runs | ⏳ Pending — 2026-12-16 scheduled run failed on a stale manually-uploaded Lambda zip (fix was in GitHub, not deployed; ADR-015); manual recovery invoke does not count. Acceptance: 2026-12-17/18/19 13:00 Sydney |
 | Phase 4 Snowflake | ✅ Live — trial account, `snowflake/01_setup.sql` run, S3 stage LIST + COPY into RAW verified 2026-12-15, `dbt build --target prod` PASS=68 with reconciliation 2026-12-16 |
-| Terraform adoption (ADR-015) | 🟡 Code + import blocks written, validate passes; **not applied** — plan review pending, Lambda zip still manual until apply |
+| Terraform adoption (ADR-015, [Phase 6](docs/plans/phase-6-terraform-adoption.md)) | 🟡 Code + import blocks written, validate passes; **not applied** — plan review pending, Lambda zip still manual until apply |
 | Phase 5 real Salesforce CDC | ⚪ Dormant optional extension — adapter fixture-tested only; **no real Salesforce org is used**, simulator is the source (ADR-014) |
 | MWAA Serverless | ⚪ Blocked in account; dormant design note in `docs/mwaa-serverless.md` |
