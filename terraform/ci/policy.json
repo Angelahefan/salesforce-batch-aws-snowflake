@@ -14,7 +14,7 @@
       "Effect": "Allow",
       "Action": [
         "s3:ListBucket",
-        "s3:GetBucket*",
+        "s3:Get*",
         "s3:PutBucketVersioning",
         "s3:PutBucketPublicAccessBlock",
         "s3:PutEncryptionConfiguration",
@@ -29,7 +29,7 @@
       "Effect": "Allow",
       "Action": [
         "s3:ListBucket",
-        "s3:GetBucket*",
+        "s3:Get*",
         "s3:PutBucketVersioning",
         "s3:PutBucketPublicAccessBlock",
         "s3:PutEncryptionConfiguration",
@@ -40,35 +40,26 @@
     {
       "Effect": "Allow",
       "Action": [
-        "lambda:GetFunction",
-        "lambda:GetFunctionConfiguration",
+        "lambda:Get*",
+        "lambda:List*",
         "lambda:UpdateFunctionCode",
         "lambda:UpdateFunctionConfiguration",
-        "lambda:ListVersionsByFunction",
-        "lambda:GetPolicy",
-        "lambda:TagResource",
-        "lambda:ListTags",
-        "lambda:GetFunctionCodeSigningConfig",
-        "lambda:GetFunctionConcurrency"
+        "lambda:TagResource"
       ],
       "Resource": "arn:aws:lambda:ap-southeast-2:597656881242:function:salesforce-cdc-runner"
     },
     {
       "Effect": "Allow",
       "Action": [
-        "iam:GetRole",
+        "iam:Get*",
+        "iam:List*",
         "iam:UpdateRole",
         "iam:TagRole",
-        "iam:ListRoleTags",
-        "iam:GetRolePolicy",
         "iam:PutRolePolicy",
         "iam:DeleteRolePolicy",
-        "iam:ListRolePolicies",
-        "iam:ListAttachedRolePolicies",
         "iam:AttachRolePolicy",
         "iam:DetachRolePolicy",
-        "iam:PassRole",
-        "iam:ListInstanceProfilesForRole"
+        "iam:PassRole"
       ],
       "Resource": [
         "arn:aws:iam::597656881242:role/salesforce-cdc-lambda-role",
@@ -78,10 +69,10 @@
     {
       "Effect": "Allow",
       "Action": [
-        "scheduler:GetSchedule",
+        "scheduler:Get*",
+        "scheduler:List*",
         "scheduler:UpdateSchedule",
-        "scheduler:TagResource",
-        "scheduler:ListTagsForResource"
+        "scheduler:TagResource"
       ],
       "Resource": "arn:aws:scheduler:ap-southeast-2:597656881242:schedule/default/salesforce-cdc-daily"
     }
