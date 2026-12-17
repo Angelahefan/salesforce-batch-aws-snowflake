@@ -1,7 +1,7 @@
 # Salesforce CDC Analytics Pipeline — Architecture
 
-**Status:** Revised baseline 2026-12-15; final-state addendum 2026-12-15 evening (§15, ADR-013/014)  
-**Stack:** Salesforce CDC / scenario simulator · Apache Airflow · AWS S3 · Snowflake · dbt · DuckDB · GitHub Actions  
+**Status:** Revised baseline 2026-12-15; final-state addendum 2026-12-15 evening (§15, ADR-013/014); deployment addendum 2026-12-17 (§16, ADR-015 Terraform)  
+**Stack:** Salesforce CDC / scenario simulator · Apache Airflow · AWS S3 · Snowflake · dbt · DuckDB · GitHub Actions · Terraform  
 **Document control:** Architecture changes are documented here before corresponding code changes.
 
 ## 1. Purpose and scope
@@ -234,6 +234,10 @@ sql/                    snowflake_raw_setup.sql, roles and grants
 tests/                  simulator, checkpoints, partial updates,
                         ordering, history, local end-to-end
 docs/                   architecture.md, phase plans, runbook
+terraform/              AWS infrastructure as code (S3, Lambda,
+                        EventBridge Scheduler, IAM) + import blocks
+snowflake/              01_setup.sql — one-time Snowflake objects
+lambda/                 runner.py — Lambda entry point (zip-deployed)
 .github/workflows/      ci.yml (pytest, ruff, dbt-duckdb)
 docker-compose.yml      local Airflow environment
 ```
@@ -307,7 +311,7 @@ Per Airflow run and object, record bootstrap snapshot ID, scope cutoff, relation
 
 - Sub-minute/real-time CDC analytics and Kafka-based event streaming.
 - Production-grade Salesforce high-volume subscription operations or guaranteed infinite replay retention.
-- Terraform or full infrastructure-as-code deployment.
+- ~~Terraform or full infrastructure-as-code deployment.~~ Superseded 2026-12-15/17: Terraform adopted for AWS infrastructure (§15, §16 ADR-015).
 - A second scheduler alongside Airflow; GitHub Actions remains CI/CD only.
 
 ## 14. Definition of done
@@ -323,3 +327,31 @@ This addendum records implementation reality; it does not rewrite the baseline a
 - **Terraform IaC.** The manually created AWS resources (S3 bucket `angela-salesforce-cdc`, IAM roles/policies, Lambda, EventBridge schedule) are codified in `terraform/` with import blocks for the existing resources, so `terraform plan` should show no recreation (one caveat: the console-generated Scheduler execution role is replaced by a Terraform-defined role on first apply). This supersedes the "Terraform out of scope" line in §13. Not yet applied from Terraform; plan review is the owner's step.
 - **CI live.** GitHub Actions CI (ruff, pytest, dbt-duckdb build) is created and green on `main`.
 - **Verified vs pending (honest status, 2026-12-15).** Cloud-verified: Lambda `daily` test (10 events) and `bootstrap` test (snapshot 16 rows, closure 2) against S3 on 2026-12-15. Pending, **not** verified: three consecutive scheduled EventBridge runs (first due 2026-12-16 13:00 Sydney), Snowflake trial registration and Phase 4 live run (deliberately after the scheduled runs, per ADR-005), and any real Salesforce connection (not planned, ADR-014).
+
+## 16. Deployment architecture (addendum 2026-12-17)
+
+Deployment is split into four layers. Each layer has one owner mechanism; mixing them (e.g. creating AWS resources by hand after Terraform adoption, or editing Snowflake objects outside the setup script) is what causes deployment drift.
+
+| Layer | Mechanism | What it owns | Current state (2026-12-17) |
+|---|---|---|---|
+| 1. AWS infrastructure | **Terraform** (`terraform/`) | S3 bucket + versioning/encryption/public-access block, Lambda function config, EventBridge Scheduler schedule, IAM roles/policies | Code written with `import` blocks adopting the manually created resources; `terraform validate` passes; **not yet applied** — first plan review is the owner's gate |
+| 2. Pipeline code | **GitHub + CI** (GitHub Actions) | Python simulator/ingestion/bootstrap, Lambda `runner.py`, tests | CI green (ruff, pytest, dbt-duckdb). CI does **not** deploy the Lambda yet; the zip is still uploaded manually until Terraform apply (layer 1) or a CI deploy step takes over |
+| 3. Snowflake objects | **Setup SQL** (`snowflake/01_setup.sql`) | Database, warehouse, roles, storage integration, external stage, RAW tables | Run live 2026-12-15; stage LIST and COPY into RAW verified. One-time script, versioned in Git, not part of the daily pipeline or the Lambda zip |
+| 4. Transformation models | **dbt** (`dbt/`) | Bronze/Silver/Gold models, seeds, tests | `dbt build --target prod` on Snowflake verified 2026-12-16: PASS=68, reconciliation dim_account 6 / dim_contact 6 / fct_opportunity 4 / dim_date 4018 |
+
+### ADR-015 | Adopt Terraform for AWS infrastructure (2026-12-17)
+
+**Context.** The AWS resources were created manually in the console on 2026-12-15 and codified in `terraform/` the same day, but Terraform was never applied, and the Lambda code package was uploaded by hand. On 2026-12-16 the first scheduled EventBridge run failed (`ValueError: Invalid isoformat string: '2026-12-16T02:00:00Z'`) because the deployed Lambda still ran a zip uploaded **before** the timestamp-normalization fix — the fix was in GitHub, the running code was not. Manual console creation + manual zip upload is exactly the drift mechanism; a manual re-upload fixed the incident, but nothing prevents recurrence.
+
+**Decision.** Terraform becomes the single owner of AWS infrastructure (layer 1 above), adopting the existing manually created resources via `import` blocks so nothing is recreated. The Lambda resource tracks the deployment package with `source_code_hash = filebase64sha256(...)`, so after adoption a rebuilt zip changes the hash and `terraform apply` updates the function code — code in Git and code running in Lambda can no longer silently diverge, provided the zip is rebuilt from the repo before apply. Snowflake objects stay with setup SQL (layer 3) and models stay with dbt (layer 4); Terraform does not manage them. This is the common company split: platform/DevOps own account-level foundations, the data engineer owns pipeline resources (bucket, Lambda, schedule, roles) in the same repo as the pipeline code.
+
+**Process (plan → review → apply).**
+
+1. Change `terraform/*.tf` in a branch/PR like any code change.
+2. `terraform init` → `terraform fmt -check` → `terraform validate` → `terraform plan`. The plan output is the review artifact: it must show imports and in-place updates only. **If the plan wants to destroy/recreate the bucket, Lambda, or schedule, stop and fix the config to match reality first** (see `terraform/README.md`).
+3. `terraform apply` only after plan review. In a company this runs in CI (PR triggers plan, merge triggers apply, production apply behind an approval); in this project the owner runs it locally with their AWS credentials.
+4. After the first successful apply, delete the `import` blocks. Known first-apply change: the console-generated Scheduler execution role is replaced by the Terraform-defined `salesforce-cdc-scheduler-role` (in-place schedule target update); the old console role can then be deleted manually in IAM.
+
+**State backend.** State is local for now and `terraform.tfstate*` is never committed. The target is a remote S3 backend with DynamoDB locking (state in S3, lock table prevents concurrent applies). That backend has a chicken-and-egg bootstrap: the state bucket and lock table must exist before `terraform init` can use them, so they are created manually or by a separate bootstrap module, then the commented `backend "s3"` block in `terraform/main.tf` is enabled and state migrated with `terraform init -migrate-state`. Until then, only one person/machine may run apply.
+
+**Honest current state.** Terraform is written and validated but **not applied**; until the first apply, AWS resources remain console-created and the Lambda zip remains a manual upload, so the 2026-12-16 drift failure mode is mitigated by process (rebuild + re-upload zip after code changes), not yet eliminated by tooling. CI runs tests only and does not deploy Lambda or run Terraform. Airflow remains local-Docker only (ADR-013). Scheduled-run acceptance is three consecutive true EventBridge runs; the failed 2026-12-16 run and the manual recovery invoke do not count, so acceptance runs 2026-12-17/18/19 13:00 Australia/Sydney.
