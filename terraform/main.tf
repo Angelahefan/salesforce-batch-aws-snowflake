@@ -216,47 +216,11 @@ resource "aws_scheduler_schedule" "daily" {
 # adjust the last import (or drop it and let Terraform create the
 # role and update the schedule target).
 
-import {
-  to = aws_s3_bucket.cdc
-  id = "angela-salesforce-cdc"
-}
 
-import {
-  to = aws_s3_bucket_versioning.cdc
-  id = "angela-salesforce-cdc"
-}
 
-import {
-  to = aws_s3_bucket_server_side_encryption_configuration.cdc
-  id = "angela-salesforce-cdc"
-}
 
-import {
-  to = aws_s3_bucket_public_access_block.cdc
-  id = "angela-salesforce-cdc"
-}
 
-import {
-  to = aws_iam_role.lambda
-  id = "salesforce-cdc-lambda-role"
-}
 
-import {
-  to = aws_iam_role_policy_attachment.lambda_basic
-  id = "salesforce-cdc-lambda-role/arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
-}
 
-import {
-  to = aws_iam_role_policy.lambda_s3
-  id = "salesforce-cdc-lambda-role:salesforce-cdc-s3"
-}
 
-import {
-  to = aws_lambda_function.runner
-  id = "salesforce-cdc-runner"
-}
 
-import {
-  to = aws_scheduler_schedule.daily
-  id = "default/salesforce-cdc-daily"
-}
