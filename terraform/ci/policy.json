@@ -1,10 +1,98 @@
 {
   "Version": "2012-10-17",
   "Statement": [
-    {"Effect": "Allow", "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"], "Resource": "arn:aws:s3:::angela-terraform-state-597656881242/salesforce-cdc/*"},
-    {"Effect": "Allow", "Action": ["s3:ListBucket", "s3:GetBucketVersioning", "s3:PutBucketVersioning", "s3:GetBucketPublicAccessBlock", "s3:PutBucketPublicAccessBlock", "s3:GetEncryptionConfiguration", "s3:PutEncryptionConfiguration", "s3:GetBucketTagging", "s3:PutBucketTagging"], "Resource": ["arn:aws:s3:::angela-terraform-state-597656881242", "arn:aws:s3:::angela-salesforce-cdc"]},
-    {"Effect": "Allow", "Action": ["lambda:GetFunction", "lambda:GetFunctionConfiguration", "lambda:UpdateFunctionCode", "lambda:UpdateFunctionConfiguration", "lambda:ListVersionsByFunction", "lambda:GetPolicy", "lambda:TagResource", "lambda:ListTags"], "Resource": "arn:aws:lambda:ap-southeast-2:597656881242:function:salesforce-cdc-runner"},
-    {"Effect": "Allow", "Action": ["iam:GetRole", "iam:UpdateRole", "iam:TagRole", "iam:ListRoleTags", "iam:GetRolePolicy", "iam:PutRolePolicy", "iam:DeleteRolePolicy", "iam:ListRolePolicies", "iam:ListAttachedRolePolicies", "iam:AttachRolePolicy", "iam:DetachRolePolicy", "iam:PassRole"], "Resource": ["arn:aws:iam::597656881242:role/salesforce-cdc-lambda-role", "arn:aws:iam::597656881242:role/salesforce-cdc-scheduler-role"]},
-    {"Effect": "Allow", "Action": ["scheduler:GetSchedule", "scheduler:UpdateSchedule", "scheduler:TagResource", "scheduler:ListTagsForResource"], "Resource": "arn:aws:scheduler:ap-southeast-2:597656881242:schedule/default/salesforce-cdc-daily"}
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:DeleteObject"
+      ],
+      "Resource": "arn:aws:s3:::angela-terraform-state-597656881242/salesforce-cdc/*"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:ListBucket",
+        "s3:GetBucketVersioning",
+        "s3:PutBucketVersioning",
+        "s3:GetBucketPublicAccessBlock",
+        "s3:PutBucketPublicAccessBlock",
+        "s3:GetEncryptionConfiguration",
+        "s3:PutEncryptionConfiguration",
+        "s3:GetBucketTagging",
+        "s3:PutBucketTagging"
+      ],
+      "Resource": [
+        "arn:aws:s3:::angela-terraform-state-597656881242",
+        "arn:aws:s3:::angela-salesforce-cdc"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetBucketPolicy",
+        "s3:GetBucketAcl",
+        "s3:GetBucketCORS",
+        "s3:GetBucketWebsite",
+        "s3:GetAccelerateConfiguration",
+        "s3:GetBucketRequestPayment",
+        "s3:GetLifecycleConfiguration",
+        "s3:GetReplicationConfiguration",
+        "s3:GetBucketLogging",
+        "s3:GetObjectLockConfiguration",
+        "s3:GetBucketLocation",
+        "s3:GetBucketOwnershipControls"
+      ],
+      "Resource": "arn:aws:s3:::angela-salesforce-cdc"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "lambda:GetFunction",
+        "lambda:GetFunctionConfiguration",
+        "lambda:UpdateFunctionCode",
+        "lambda:UpdateFunctionConfiguration",
+        "lambda:ListVersionsByFunction",
+        "lambda:GetPolicy",
+        "lambda:TagResource",
+        "lambda:ListTags",
+        "lambda:GetFunctionCodeSigningConfig",
+        "lambda:GetFunctionConcurrency"
+      ],
+      "Resource": "arn:aws:lambda:ap-southeast-2:597656881242:function:salesforce-cdc-runner"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "iam:GetRole",
+        "iam:UpdateRole",
+        "iam:TagRole",
+        "iam:ListRoleTags",
+        "iam:GetRolePolicy",
+        "iam:PutRolePolicy",
+        "iam:DeleteRolePolicy",
+        "iam:ListRolePolicies",
+        "iam:ListAttachedRolePolicies",
+        "iam:AttachRolePolicy",
+        "iam:DetachRolePolicy",
+        "iam:PassRole",
+        "iam:ListInstanceProfilesForRole"
+      ],
+      "Resource": [
+        "arn:aws:iam::597656881242:role/salesforce-cdc-lambda-role",
+        "arn:aws:iam::597656881242:role/salesforce-cdc-scheduler-role"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "scheduler:GetSchedule",
+        "scheduler:UpdateSchedule",
+        "scheduler:TagResource",
+        "scheduler:ListTagsForResource"
+      ],
+      "Resource": "arn:aws:scheduler:ap-southeast-2:597656881242:schedule/default/salesforce-cdc-daily"
+    }
   ]
 }
