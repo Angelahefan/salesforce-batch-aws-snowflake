@@ -7,8 +7,8 @@
     "Condition": {"StringEquals": {
       "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
       "token.actions.githubusercontent.com:sub": [
-        "repo:Angelahefan/salesforce-batch-aws-snowflake:ref:refs/heads/main",
-        "repo:Angelahefan/salesforce-batch-aws-snowflake:environment:production"
+        "repo:Angelahefan@60181005/salesforce-batch-aws-snowflake@1463622686:ref:refs/heads/main",
+        "repo:Angelahefan@60181005/salesforce-batch-aws-snowflake@1463622686:environment:production"
       ]
     }}
   }]
