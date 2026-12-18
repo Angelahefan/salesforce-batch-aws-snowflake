@@ -1,3 +1,0 @@
--- Moved (Phase 4): canonical setup is snowflake/01_setup.sql
--- (warehouse, schemas, roles, storage integration, stage, RAW + OPS tables).
--- This file is kept as a pointer so architecture §9 paths still resolve.
