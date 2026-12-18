@@ -195,10 +195,10 @@ resource "aws_scheduler_schedule" "daily" {
   target {
     arn      = aws_lambda_function.runner.arn
     role_arn = aws_iam_role.scheduler.arn
-    input = jsonencode({
-      step         = "daily"
-      logical_date = "<aws.scheduler.scheduled-time>"
-    })
+    # Raw string, not jsonencode: jsonencode escapes < as \u003c, which
+    # breaks Scheduler context-attribute substitution (2026-12-18 run
+    # received the literal placeholder and failed).
+    input = "{\"step\":\"daily\",\"logical_date\":\"<aws.scheduler.scheduled-time>\"}"
 
     retry_policy {
       maximum_event_age_in_seconds = 86400
