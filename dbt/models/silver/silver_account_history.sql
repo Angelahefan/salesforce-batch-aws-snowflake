@@ -14,7 +14,7 @@ merged as (
     from ranked where rn = 1
     union all
     select r.record_id, r.rn, r.valid_from, r.change_type, r.history_origin, r.version_key,
-           {{ merge_payload('m.merged_payload', 'r.payload_json', ['id', 'name', 'industry', 'billing_country', 'annual_revenue', 'is_deleted', 'created_date', 'system_modstamp']) }}
+           {{ merge_payload('m.merged_payload', 'r.payload_json', ['id', 'name', 'industry', 'customer_segment', 'billing_country', 'annual_revenue', 'is_deleted', 'created_date', 'system_modstamp']) }}
     from ranked r join merged m
       on m.record_id = r.record_id and r.rn = m.rn + 1
 ),
@@ -29,6 +29,7 @@ select
     version_key,
     {{ json_string('merged_payload', 'name') }} as name,
         {{ json_string('merged_payload', 'industry') }} as industry,
+        {{ json_string('merged_payload', 'customer_segment') }} as customer_segment,
         {{ json_string('merged_payload', 'billing_country') }} as billing_country,
         {{ json_typed('merged_payload', 'annual_revenue', 'double') }} as annual_revenue,
     coalesce({{ json_typed('merged_payload', 'is_deleted', 'boolean') }},

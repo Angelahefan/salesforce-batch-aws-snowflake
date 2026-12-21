@@ -66,6 +66,7 @@ def _account(rid, name, industry, created, modstamp, deleted=False):
     return {
         "id": rid, "name": name, "industry": industry,
         "billing_country": "Australia", "annual_revenue": 1_000_000.0,
+        "customer_segment": "Enterprise",
         "created_date": created, "system_modstamp": modstamp,
         "is_deleted": deleted,
     }
