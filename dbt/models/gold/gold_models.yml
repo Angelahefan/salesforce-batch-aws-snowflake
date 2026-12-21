@@ -4,6 +4,9 @@ models:
     columns:
       - name: account_id
         tests: [unique, not_null]
+      - name: customer_segment
+        tests: 
+          - accepted_values: {values: ['Enterprise', 'SMB', 'Mid-Market']}     
   - name: dim_contact
     columns:
       - name: contact_id
