@@ -53,9 +53,9 @@ def test_callables_pull_xcom_and_fail_safe():
     # No owner anywhere: release is a no-op False, never a guessed owner.
     assert common.release_lock(ti=_FakeTi({})) is False
     # Missing upstream result is a loud failure, not a blind pass.
-    with pytest.raises(RuntimeError, match="no extract result"):
+    with pytest.raises(TypeError, match="no extract result"):
         common.reconcile_landing(ti=_FakeTi({}))
-    with pytest.raises(RuntimeError, match="no recon result"):
+    with pytest.raises(TypeError, match="no recon result"):
         common.publish_recon("2026-07-06", ti=_FakeTi({}))
 
 

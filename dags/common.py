@@ -52,7 +52,8 @@ def _xcom(ctx: dict[str, Any], task_id: str) -> Any:
         return None
     try:
         return ti.xcom_pull(task_ids=task_id)
-    except Exception:
+    # XCom pull is a best-effort fallback: any failure means no value.
+    except Exception:  # noqa: BLE001
         return None
 
 
@@ -122,7 +123,7 @@ def reconcile_landing(extract_result: dict[str, Any] | None = None,
     if not isinstance(extract_result, dict):
         extract_result = _xcom(_ctx, "extract_and_land_s3")
     if not isinstance(extract_result, dict):
-        raise RuntimeError(
+        raise TypeError(
             "reconcile_landing: no extract result from XCom "
             "(extract_and_land_s3); refusing to reconcile blind")
     storage = _storage()
@@ -198,7 +199,7 @@ def publish_recon(logical_date: str, recon: dict[str, Any] | None = None,
         recon = (_xcom(_ctx, "reconcile_landing")
                  or _xcom(_ctx, "validate_bootstrap"))
     if not isinstance(recon, dict):
-        raise RuntimeError(
+        raise TypeError(
             "publish_reconciliation: no recon result from XCom; "
             "refusing to publish empty evidence")
     key = (f"{get_cdc_prefix()}/manifests/run-recon/"
@@ -241,7 +242,7 @@ def validate_bootstrap(snapshot: dict[str, Any] | None = None,
     if not isinstance(snapshot, dict):
         snapshot = _xcom(_ctx, "extract_scoped_snapshot_and_parents")
     if not isinstance(snapshot, dict):
-        raise RuntimeError(
+        raise TypeError(
             "validate_bootstrap: no snapshot result from XCom "
             "(extract_scoped_snapshot_and_parents)")
     if snapshot["total_rows"] <= 0:
