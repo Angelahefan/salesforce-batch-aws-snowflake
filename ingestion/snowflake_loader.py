@@ -5,6 +5,8 @@ Flow per manifest (CDC batch or snapshot):
      (batch_id, kind, object_name) -- idempotent retry, no duplicate COPY.
   2. COPY INTO RAW.CDC_EVENTS / RAW.INITIAL_SNAPSHOT from the external
      stage, explicit file list from the manifest, ON_ERROR=ABORT_STATEMENT.
+     If COPY loads 0 (load-history skip) but RAW already holds exactly
+     the manifest's rows for the batch, the batch counts as loaded.
   3. Record OPS.BATCH_LOADS + OPS.RUN_RECONCILIATION in the same
      transaction; commit.
   4. Only then advance the separate S3 load checkpoint (ADR-008). The
@@ -121,6 +123,14 @@ INSERT INTO {DATABASE}.OPS.BATCH_LOADS (
     replay_id_from, replay_id_to, error_message)
 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"""
 
+RAW_CDC_COUNT_SQL = f"""
+SELECT COUNT(*) FROM {DATABASE}.RAW.CDC_EVENTS
+WHERE batch_id = %s AND object_name = %s"""
+
+RAW_SNAPSHOT_COUNT_SQL = f"""
+SELECT COUNT(*) FROM {DATABASE}.RAW.INITIAL_SNAPSHOT
+WHERE snapshot_id = %s"""
+
 RECON_INSERT_SQL = f"""
 INSERT INTO {DATABASE}.OPS.RUN_RECONCILIATION (
     run_id, batch_id, object_name, extracted_count, landed_count,
@@ -151,6 +161,21 @@ def discover_manifests(storage, prefix: str | None = None
 def _rows_loaded(copy_rows: list[tuple]) -> int:
     """COPY result: (file, status, rows_parsed, rows_loaded, ...)."""
     return sum(int(r[3] or 0) for r in copy_rows if len(r) > 3)
+
+
+def _raw_row_count(cursor, manifest: Manifest) -> int:
+    """Rows already in RAW for this manifest's batch.
+
+    Snapshot manifests carry object_name='__snapshot__' while RAW rows
+    carry the real object names, so snapshots match on snapshot_id only.
+    """
+    if manifest.kind == "snapshot":
+        cursor.execute(RAW_SNAPSHOT_COUNT_SQL, (manifest.batch_id,))
+    else:
+        cursor.execute(RAW_CDC_COUNT_SQL,
+                       (manifest.batch_id, manifest.object_name))
+    row = cursor.fetchone()
+    return int(row[0] or 0) if row else 0
 
 
 def _advance_load_checkpoint(checkpoints: CheckpointStore,
@@ -185,6 +210,16 @@ def load_manifest(connection, manifest: Manifest, manifest_key: str,
         cursor.execute(build_copy_sql(manifest, manifest_key, prefix))
         copy_rows = cursor.fetchall()
         loaded = _rows_loaded(copy_rows)
+        if loaded == 0 and manifest.event_count != 0:
+            # Historical manual COPY (or a crash after COPY committed but
+            # before the LOADED row): Snowflake load-history skips the
+            # files, so COPY loads 0 even though the rows are in RAW and
+            # OPS.BATCH_LOADS has no LOADED record. If RAW already holds
+            # exactly the manifest's rows, treat the batch as loaded and
+            # record LOADED below instead of failing on every retry.
+            raw_rows = _raw_row_count(cursor, manifest)
+            if raw_rows == manifest.event_count:
+                loaded = raw_rows
         if loaded != manifest.event_count:
             raise LoadError(
                 f"batch {manifest.batch_id}: COPY loaded {loaded} rows, "

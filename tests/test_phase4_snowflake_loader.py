@@ -44,6 +44,8 @@ class FakeCursor:
         self.conn.statements.append((sql, params))
         if "FROM SALESFORCE_ANALYTICS_DB.OPS.BATCH_LOADS" in sql:
             self._rows = [self.conn.existing] if self.conn.existing else []
+        elif "COUNT(*) FROM SALESFORCE_ANALYTICS_DB.RAW." in sql:
+            self._rows = [(self.conn.raw_rows,)]
         elif sql.strip().startswith("COPY INTO"):
             if self.conn.fail_copy:
                 raise RuntimeError("copy boom")
@@ -60,10 +62,12 @@ class FakeCursor:
 
 
 class FakeConnection:
-    def __init__(self, existing=None, copy_rows=3, fail_copy=False):
+    def __init__(self, existing=None, copy_rows=3, fail_copy=False,
+                 raw_rows=0):
         self.existing = existing
         self.copy_rows = copy_rows
         self.fail_copy = fail_copy
+        self.raw_rows = raw_rows
         self.statements = []
         self.commits = 0
         self.rollbacks = 0
@@ -150,6 +154,52 @@ def test_row_count_mismatch_fails(checkpoints):
                       checkpoints, PREFIX)
     record, _ = checkpoints.read("load", "Account")
     assert record["replay_id"] == 0
+
+
+def test_copy_loaded_zero_but_raw_complete_counts_as_loaded(checkpoints):
+    # Historical manual COPY: rows in RAW, load-history makes COPY load 0,
+    # no LOADED row in OPS.BATCH_LOADS. Must record LOADED, not fail daily.
+    conn = FakeConnection(copy_rows=0, raw_rows=3)
+    result = load_manifest(conn, cdc_manifest(),
+                           f"{PREFIX}/manifests/m.json", checkpoints, PREFIX)
+    assert result["status"] == "LOADED"
+    assert result["rows_loaded"] == 3
+    count_sql = [(s, p) for s, p in conn.statements
+                 if "COUNT(*) FROM SALESFORCE_ANALYTICS_DB.RAW.CDC_EVENTS"
+                 in s]
+    assert count_sql and count_sql[0][1] == ("abc123", "Account")
+    loaded = [p for s, p in conn.statements
+              if "INSERT INTO SALESFORCE_ANALYTICS_DB.OPS.BATCH_LOADS" in s
+              and p and p[5] == "LOADED"]
+    assert loaded and loaded[0][8] == 3
+    record, _ = checkpoints.read("load", "Account")
+    assert record["replay_id"] == 10
+    assert conn.commits == 1
+
+
+def test_snapshot_copy_loaded_zero_but_raw_complete(checkpoints):
+    conn = FakeConnection(copy_rows=0, raw_rows=5)
+    result = load_manifest(conn, snapshot_manifest(),
+                           f"{PREFIX}/manifests/m.json", checkpoints, PREFIX)
+    assert result["status"] == "LOADED"
+    assert result["rows_loaded"] == 5
+    count_sql = [(s, p) for s, p in conn.statements
+                 if "COUNT(*) FROM SALESFORCE_ANALYTICS_DB.RAW."
+                    "INITIAL_SNAPSHOT" in s]
+    assert count_sql and count_sql[0][1] == ("snap1",)
+
+
+def test_copy_loaded_zero_and_raw_incomplete_still_fails(checkpoints):
+    conn = FakeConnection(copy_rows=0, raw_rows=2)
+    with pytest.raises(LoadError):
+        load_manifest(conn, cdc_manifest(),
+                      f"{PREFIX}/manifests/m.json", checkpoints, PREFIX)
+    record, _ = checkpoints.read("load", "Account")
+    assert record["replay_id"] == 0
+    failed = [p for s, p in conn.statements
+              if "INSERT INTO SALESFORCE_ANALYTICS_DB.OPS.BATCH_LOADS" in s
+              and p and p[5] == "FAILED"]
+    assert failed
 
 
 def test_discover_manifests_snapshot_first(tmp_path):
