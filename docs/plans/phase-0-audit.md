@@ -1,3 +1,5 @@
+> Historical audit (2026-12-15). Later ADR-013 through ADR-016 supersede its former MWAA, Terraform-out-of-scope, and CI-only assumptions. Original findings below are preserved verbatim as the 2026-12-15 snapshot: paths named here (e.g. `sql/snowflake_raw_setup.sql`, `requirements-dev.txt`, `.claude/*`) may since have been deleted or replaced, and the unchecked boxes are the audit-time TODO list, not current open work.
+
 # Phase 0 Audit — salesforce-batch-aws-snowflake (2026-12-15)
 
 

@@ -31,7 +31,9 @@
 - Disconnect subscriber, reconnect from saved token, and test expired-token recovery with resnapshot procedure.
 
 ## Acceptance
-- [ ] Supported UI changes appear in Gold after next daily Airflow build.
+- [ ] Supported UI changes appear in Gold after the next daily scheduled
+      build (EventBridge/Lambda landing 13:00 + GitHub Actions COPY/dbt
+      13:37 Australia/Sydney, ADR-013/ADR-016; Airflow is local only).
 - [ ] Partial updates, deletion, replay, and bootstrap overlap are correct.
 - [ ] Simulator can be switched off for supported objects with no downstream schema change.
 - [ ] Limitations and API/operating costs are documented.

@@ -119,10 +119,19 @@
     {{ duckdb__year_month(expr) }}
 {% endmacro %}
 
+{# prod/local keep the canonical bronze/silver/gold schemas. Any other
+   target (dev, staging, ...) is prefixed -- dev_bronze, staging_gold --
+   so a dev/staging build can never overwrite prod objects. The raw
+   source schema is NOT prefixed: dev reads prod RAW (read-only) and
+   writes only its own prefixed schemas. Creating those schemas needs
+   CREATE SCHEMA on the database (or pre-create them) for the
+   transformer role; prod/local are unaffected. #}
 {% macro generate_schema_name(custom_schema_name, node) -%}
     {%- if custom_schema_name is none -%}
         {{ target.schema }}
-    {%- else -%}
+    {%- elif target.name in ['prod', 'local'] -%}
         {{ custom_schema_name | trim }}
+    {%- else -%}
+        {{ target.name }}_{{ custom_schema_name | trim }}
     {%- endif -%}
 {%- endmacro %}

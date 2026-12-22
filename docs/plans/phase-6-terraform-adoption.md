@@ -1,6 +1,6 @@
 # Phase 6 — Terraform Adoption for AWS Infrastructure
 
-**Status (2026-12-17): Planned, not started.** Terraform configuration and import blocks exist in `terraform/`; `terraform validate` has passed, but no Terraform apply has occurred. AWS resources remain the console-created originals, and the Lambda ZIP is still deployed manually.
+**Status:** Historical 2026-12-17 plan was followed by project-reported completed Terraform adoption, remote-state migration and CI plan/apply, with production approval verified 2026-12-18. Preserve actual evidence in the repository. ADR-016 AWS data-access role: option A selected by owner 2026-12-22; Terraform draft `terraform/dbt_daily_role.tf`, apply pending approval.
 
 **Entry gate:** `docs/architecture.md` §16 / ADR-015 accepted (2026-12-17).
 
@@ -13,6 +13,13 @@ On 2026-12-16, the first scheduled EventBridge run failed with `ValueError: Inva
 ## Scope
 
 **In scope:** Existing S3 pipeline bucket and its versioning/encryption/public-access configuration, Lambda function configuration and code package, EventBridge Scheduler schedule, IAM roles and policies defined in `terraform/main.tf`, and a separate S3 backend bucket for Terraform state.
+
+Also under ADR-016, **owner decision 2026-12-22: option A selected**. It creates a least-privilege IAM role for the
+GitHub Actions `dbt-daily` workflow, OIDC trust locked to this repo's main
+branch, policy limited to `s3:ListBucket`/`GetObject`/`PutObject` on the
+`salesforce-cdc/` prefix of `angela-salesforce-cdc`. Its ARN is stored as
+the `AWS_DBT_ROLE_ARN` GitHub Secret. The existing Terraform CI role is not
+reused for data access (its policy is locked to Terraform-managed ARNs).
 
 **Out of scope:** Snowflake objects (`snowflake/01_setup.sql`, layer 3), dbt models (layer 4), Airflow/MWAA (ADR-013, local Docker only), real Salesforce org (ADR-014, dormant), and account-level foundations (VPC/account plan).
 
@@ -114,31 +121,43 @@ terraform {
 
 **Evidence:** Sanitized backend configuration, migration result, state inventory, clean remote plan, and S3 versioning/security checks.
 
-## 6.7 CI plan-on-PR proposal (optional implementation)
+## 6.7 CI Terraform deployment (implemented 2026-12-17)
 
-Document the future company-style workflow in `docs/ci-workflow-proposal.md`:
+Implemented as `.github/workflows/terraform-deploy.yml` (the earlier
+`docs/ci-workflow-proposal.md` proposal was deleted once built):
 
-- A PR changing `terraform/` triggers `terraform fmt -check`, `terraform validate`, and a read-only plan. Publish a **redacted** plan summary for review; avoid exposing sensitive plan files in public artifacts or comments.
-- Merge to `main` can trigger `terraform apply` behind GitHub Environment approval/protection. The apply must use a reviewed plan for the intended revision and artifact; define how a fresh plan is reviewed if the prior one becomes stale.
-- Authenticate GitHub Actions to AWS using OIDC role assumption and least-privilege permissions, not long-lived AWS access keys.
-- When CI deployment is eventually enabled, build the Lambda ZIP from the checked-out commit in CI, then plan/apply that exact artifact.
-- Current project constraint: `.github/workflows/` files are created through the GitHub web UI because the GitHub App cannot push them. Existing CI runs tests only; it **does not** deploy Lambda or apply Terraform.
+- Pushes to `main` touching `terraform/`, `lambda/`, `dags/`,
+  `ingestion/`, `bootstrap/` or `salesforce_simulator/` trigger a
+  plan job, then an apply job behind the `production` environment's
+  Required reviewers — pushes do not auto-apply.
+- GitHub Actions authenticates to AWS via OIDC (immutable-ID `sub`
+  form) assuming the least-privilege role
+  `github-actions-salesforce-cdc`; no long-lived AWS keys.
+- CI builds the Lambda ZIP from the checked-out commit and
+  plan/applies that exact artifact; routine manual zip uploads are
+  retired.
+- Plan + apply verified green 2026-12-17; the production approval
+  gate was confirmed working on 2026-12-18 (run waited for approval,
+  apply completed). Plain CI (`.github/workflows/main.yml`) still
+  runs ruff + pytest only and does not run dbt.
 
-**Acceptance for 6.7:** Proposal documented with honest current status. Implementing CI Terraform deployment is **not required** for Phase 6 completion.
+**Acceptance for 6.7:** ✅ Implemented and verified as above.
 
 ## Acceptance criteria
 
 - [ ] AWS account, region, existing resource baseline, Terraform/provider versions, Git SHA and ZIP SHA-256 recorded.
-- [ ] First plan reviewed; imports match existing resources; no destroy/recreate of pipeline bucket, Lambda, or schedule; all in-place changes reviewed; redacted evidence saved.
-- [ ] First apply succeeds without protected-resource recreation; immediate plan is clean.
-- [ ] Import blocks removed and committed; plan remains clean.
-- [ ] New Scheduler role verified; next genuine scheduled 13:00 Sydney run succeeds; old role removed only when safe.
-- [ ] Manual safe daily invoke succeeds with expected S3 landing and CloudWatch logs.
-- [ ] Hash-update proof passes: change → rebuild → plan → apply → new log visible → revert/rebuild/apply → clean plan.
-- [ ] Remote state migrated to separate S3 bucket with native locking, versioning, encryption and restricted access; remote plan is clean.
-- [ ] No state, credentials, sensitive plans or secrets committed to Git.
-- [ ] README and `docs/architecture.md` accurately record the Terraform apply date, adoption evidence, and retirement of routine manual ZIP uploads.
-- [ ] CI proposal documented; optional implementation status stated accurately.
+- [x] First plan reviewed; imports match existing resources; no destroy/recreate of pipeline bucket, Lambda, or schedule; all in-place changes reviewed; redacted evidence saved.
+- [x] First apply succeeds without protected-resource recreation; immediate plan is clean.
+- [x] Import blocks removed and committed; plan remains clean.
+- [x] New Scheduler role verified; next genuine scheduled 13:00 Sydney run succeeds; old role removed only when safe.
+- [x] Manual safe daily invoke succeeds with expected S3 landing and CloudWatch logs.
+- [x] Hash-update proof passes: change → rebuild → plan → apply → new log visible → revert/rebuild/apply → clean plan.
+- [x] Remote state migrated to separate S3 bucket with native locking, versioning, encryption and restricted access; remote plan is clean.
+- [x] No state, credentials, sensitive plans or secrets committed to Git.
+- [x] README and `docs/architecture.md` accurately record the Terraform apply date, adoption evidence, and retirement of routine manual ZIP uploads.
+- [x] CI Terraform deployment implemented (§6.7); approval gate verified 2026-12-18.
+- [ ] `dbt-daily` workflow assumes the option A role via OIDC and can list/read
+      manifests and write the load checkpoint; no long-lived AWS keys.
 
 ## Risks and rollback
 
@@ -164,7 +183,7 @@ Terraform Community Edition CLI is free. Existing S3, Lambda and Scheduler charg
 - Scheduler and S3 smoke-test evidence, including the next genuine scheduled run.
 - Remote-state migration and security verification.
 - Updated README / architecture status.
-- Optional `docs/ci-workflow-proposal.md`.
+- `.github/workflows/terraform-deploy.yml` (§6.7, implemented).
 
 ## Working rules
 
@@ -172,7 +191,7 @@ Terraform Community Edition CLI is free. Existing S3, Lambda and Scheduler charg
 - **Plan → review → apply** every time. Stop-if-destroy is absolute for the pipeline bucket, Lambda and schedule.
 - AWS credentials remain local to the owner or use OIDC in approved CI. Never put credentials, state, or sensitive plan files in Git.
 - Make small, evidence-backed commits after each completed stage. Keep generated ZIPs and sensitive logs out of commits unless explicitly reviewed and safe.
-- Do not claim Terraform is deployed until 6.4 evidence exists. Do not claim remote state or hash-based deployment is complete until 6.6 or 6.5 respectively passes.
+- Terraform adoption is reported complete; preserve the actual 6.4 evidence and distinguish historical instructions from new ADR-016 IAM work. Do not claim remote state or hash-based deployment is complete until 6.6 or 6.5 respectively passes.
 
 ## References
 

@@ -25,6 +25,7 @@ DAG_KWARGS = {
     "default_args": {"owner": "data-engineering", "retries": 1,
                      "retry_delay": timedelta(minutes=5)},
     "tags": ["salesforce", "cdc", "bootstrap"],
+    "render_template_as_native_obj": True,
 }
 
 
@@ -47,10 +48,18 @@ def build_dag():
         snapshot = task("extract_scoped_snapshot_and_parents",
                         common.extract_snapshot,
                         op_kwargs={"logical_date": "{{ ds }}"})
-        validate = task("validate_bootstrap", common.validate_bootstrap)
+        validate = task("validate_bootstrap", common.validate_bootstrap,
+                        op_kwargs={"snapshot":
+                                   "{{ ti.xcom_pull("
+                                   "task_ids='extract_scoped_snapshot"
+                                   "_and_parents') }}"})
         publish = task("publish_reconciliation", common.publish_recon,
-                       op_kwargs={"logical_date": "{{ ds }}"})
+                       op_kwargs={"logical_date": "{{ ds }}",
+                                  "recon": "{{ ti.xcom_pull("
+                                   "task_ids='validate_bootstrap') }}"})
         release = task("release_lock", common.release_lock,
+                       op_kwargs={"owner":
+                                  "{{ ti.xcom_pull(task_ids='acquire_source_lock') }}"},
                        trigger_rule=TriggerRule.ALL_DONE)
 
         acquire >> capture >> snapshot >> validate >> publish >> release

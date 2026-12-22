@@ -243,6 +243,11 @@ def connection():
                             "SALESFORCE_COMPUTE_XSMALL"),
         database=DATABASE,
         schema="RAW",
+        # COPY + BATCH_LOADS + RUN_RECONCILIATION must commit atomically;
+        # connector default autocommit=True would commit COPY on its own
+        # and a crash before the LOADED row makes retries hit Snowflake
+        # COPY load-history (loaded=0) and fail every day.
+        autocommit=False,
     )
 
 

@@ -4,7 +4,6 @@ config-version: 2
 profile: sales_analytics
 model-paths: ["models"]
 seed-paths: ["seeds"]
-snapshot-paths: ["snapshots"]
 macro-paths: ["macros"]
 test-paths: ["tests"]
 
@@ -23,10 +22,9 @@ seeds:
   sales_analytics:
     +schema: gold
 
-snapshots:
-  sales_analytics:
-    +enabled: false
-    +target_schema: snapshots
+# No dbt snapshots: event-derived SCD2 is authoritative (ADR-009). The
+# former disabled snapshot definitions referenced columns that do not
+# exist on the staging models; delete dbt/snapshots/ with this change.
 
 vars:
   dim_date_start: '2020-01-01'

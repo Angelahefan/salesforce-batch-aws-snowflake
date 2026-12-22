@@ -40,6 +40,22 @@ def _simulator():
     return Simulator(os.getenv("SIMULATOR_DB_PATH", "state/simulator.db"))
 
 
+def _xcom(ctx: dict[str, Any], task_id: str) -> Any:
+    """Pull an upstream XCom value; None outside Airflow / on failure.
+
+    Belt-and-braces alongside the DAGs' templated op_kwargs: if Jinja
+    rendering ever yields text instead of the native object, callers
+    fall back to this direct pull instead of failing on a str.
+    """
+    ti = ctx.get("ti") or ctx.get("task_instance")
+    if ti is None:
+        return None
+    try:
+        return ti.xcom_pull(task_ids=task_id)
+    except Exception:
+        return None
+
+
 def acquire_lock(**_ctx) -> str:
     from ingestion.storage import SourceLock
 
@@ -52,9 +68,14 @@ def acquire_lock(**_ctx) -> str:
 def release_lock(owner: str | None = None, **_ctx) -> bool:
     from ingestion.storage import SourceLock
 
+    if not isinstance(owner, str) or not owner:
+        owner = _xcom(_ctx, "acquire_source_lock")
+    if not isinstance(owner, str) or not owner:
+        # Acquire never succeeded (or no XCom): nothing of ours to
+        # release. Never guess an owner; a foreign lock stays until TTL.
+        return False
     lock = SourceLock(_storage())
-    if owner:
-        lock.owner = owner
+    lock.owner = owner
     return lock.release()
 
 
@@ -91,12 +112,19 @@ def extract_and_land(logical_date: str, **_ctx) -> dict[str, Any]:
                                date.fromisoformat(logical_date))
 
 
-def reconcile_landing(extract_result: dict[str, Any], **_ctx) -> dict:
+def reconcile_landing(extract_result: dict[str, Any] | None = None,
+                      **_ctx) -> dict:
     """Gate: raises on mismatch, blocking downstream publication."""
     from ingestion.config import get_cdc_prefix
     from ingestion.reconciliation import reconcile_batch
     from ingestion.storage import read_manifest
 
+    if not isinstance(extract_result, dict):
+        extract_result = _xcom(_ctx, "extract_and_land_s3")
+    if not isinstance(extract_result, dict):
+        raise RuntimeError(
+            "reconcile_landing: no extract result from XCom "
+            "(extract_and_land_s3); refusing to reconcile blind")
     storage = _storage()
     checks = []
     for row in extract_result["per_object"]:
@@ -117,27 +145,62 @@ def reconcile_landing(extract_result: dict[str, Any], **_ctx) -> dict:
 
 
 def load_local_raw(**_ctx) -> dict[str, Any]:
-    """Phase 3 dev path: DuckDB raw load (Snowflake COPY is Phase 4)."""
+    """Phase 3 dev path: DuckDB raw load (Snowflake COPY is Phase 4).
+
+    The DAG lands via the storage adapter, whose local layout is
+    LOCAL_S3_ROOT/<bucket>/<CDC_PREFIX>/{bootstrap,landing}/... --
+    not the Phase 1 LOCAL_LANDING_ROOT layout the loader defaults to.
+    Point the loader at the storage layout explicitly (an explicit
+    LOCAL_LANDING_ROOT still wins, for the Phase 1 demo files).
+    """
+    from ingestion.config import (
+        get_bucket,
+        get_cdc_prefix,
+        get_local_s3_root,
+        get_storage_backend,
+    )
     from ingestion.local_warehouse_loader import load_local_raw as load
 
-    return load()
+    if get_storage_backend() != "local":
+        raise RuntimeError(
+            "load_raw_local is the DuckDB dev path and needs "
+            "STORAGE_BACKEND=local; with S3 landing use the Snowflake "
+            "loader (ingestion/snowflake_loader.py) instead")
+    root = os.getenv("LOCAL_LANDING_ROOT") or str(
+        get_local_s3_root() / get_bucket() / get_cdc_prefix())
+    return load(root=root)
 
 
 def run_dbt(target: str = "local", **_ctx) -> dict[str, Any]:
+    env = dict(os.environ)
+    # Align dbt's DuckDB file with the loader's default
+    # (ROOT/data/warehouse.duckdb); profiles.yml's relative default
+    # would otherwise depend on the caller's working directory.
+    env.setdefault("LOCAL_WAREHOUSE_PATH",
+                   str(ROOT / "data" / "warehouse.duckdb"))
     result = subprocess.run(
         ["dbt", "build", "--project-dir", "dbt", "--profiles-dir", "dbt",
          "--target", target],
-        cwd=ROOT, capture_output=True, text=True, check=False)
+        cwd=ROOT, env=env, capture_output=True, text=True, check=False)
     if result.returncode != 0:
         raise RuntimeError(f"dbt build failed:\n{result.stdout[-2000:]}\n"
                            f"{result.stderr[-2000:]}")
     return {"target": target, "status": "passed"}
 
 
-def publish_recon(logical_date: str, recon: dict[str, Any], **_ctx) -> dict:
+def publish_recon(logical_date: str, recon: dict[str, Any] | None = None,
+                  **_ctx) -> dict:
     """Persist run reconciliation evidence under manifests/run-recon/."""
     from ingestion.config import get_cdc_prefix
 
+    if not isinstance(recon, dict):
+        # Daily DAG: reconcile_landing; bootstrap DAG: validate_bootstrap.
+        recon = (_xcom(_ctx, "reconcile_landing")
+                 or _xcom(_ctx, "validate_bootstrap"))
+    if not isinstance(recon, dict):
+        raise RuntimeError(
+            "publish_reconciliation: no recon result from XCom; "
+            "refusing to publish empty evidence")
     key = (f"{get_cdc_prefix()}/manifests/run-recon/"
            f"run_date={logical_date}/recon.json")
     _storage().put_bytes(key, json.dumps(recon, indent=2, sort_keys=True,
@@ -173,7 +236,14 @@ def extract_snapshot(logical_date: str, **_ctx) -> dict[str, Any]:
                                   get_initial_load_cutoff(), observed)
 
 
-def validate_bootstrap(snapshot: dict[str, Any], **_ctx) -> dict[str, Any]:
+def validate_bootstrap(snapshot: dict[str, Any] | None = None,
+                       **_ctx) -> dict[str, Any]:
+    if not isinstance(snapshot, dict):
+        snapshot = _xcom(_ctx, "extract_scoped_snapshot_and_parents")
+    if not isinstance(snapshot, dict):
+        raise RuntimeError(
+            "validate_bootstrap: no snapshot result from XCom "
+            "(extract_scoped_snapshot_and_parents)")
     if snapshot["total_rows"] <= 0:
         raise RuntimeError("bootstrap snapshot is empty")
     return {"status": "passed", "snapshot_id": snapshot["snapshot_id"],

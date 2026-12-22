@@ -5,6 +5,7 @@ select
     sequence_number, replay_id, changed_fields_json, payload_json,
     {{ json_string('payload_json', 'name') }} as name,
         {{ json_string('payload_json', 'industry') }} as industry,
+        {{ json_string('payload_json', 'customer_segment') }} as customer_segment,
         {{ json_string('payload_json', 'billing_country') }} as billing_country,
         {{ json_typed('payload_json', 'annual_revenue', 'double') }} as annual_revenue,
     {{ json_typed('payload_json', 'is_deleted', 'boolean') }} as is_deleted,

@@ -26,7 +26,7 @@
 
 ## 1.4 CDC extraction
 1. Read a local per-stream checkpoint, select a bounded replay range, write Parquet to `landing/object=<obj>/run_date=<date>/batch_id=<id>/`.
-2. Write atomically via temporary file then rename; advance checkpoint only after durable output. Phase 3 adds full S3 manifests, checksums, locking and alerts.
+2. Write atomically via temporary file then rename; advance checkpoint only after durable output. Phase 3 adds full S3 manifests, checksums, locking and alerts. The production daily job checks the existing completed manifests before COPY; no new state table is required.
 3. Record counts by object/change type and checkpoint before/after; retry same range without additional unique `event_key` values.
 
 ## 1.5 Tests and failure injection
@@ -35,10 +35,10 @@
 - End-to-end fixture: two logical days, an updated old Account, a deleted Contact, and a same-day multi-stage Opportunity.
 
 ## Acceptance
-- [ ] `pytest -q` and `ruff check .` pass.
-- [ ] Two logical days generate identical events on rerun; no new unique events on retry.
-- [ ] Snapshot population and parent closure match expected fixture IDs.
-- [ ] Contact deletion and history inputs are correct; no fabricated pre-bootstrap history.
+- [x] `pytest -q` and `ruff check .` pass.
+- [x] Two logical days generate identical events on rerun; no new unique events on retry.
+- [x] Snapshot population and parent closure match expected fixture IDs.
+- [x] Contact deletion and history inputs are correct; no fabricated pre-bootstrap history.
 
 ## Deliverables
 `ingestion/events.py`, simulator modules, local bootstrap/extract modules, Parquet fixtures, tests, sample reconciliation output.

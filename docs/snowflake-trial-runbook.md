@@ -1,12 +1,33 @@
 # Snowflake trial runbook (Phase 4)
 
-Status: code ready, **no account registered yet**. Cloud scheduler today is
-EventBridge Scheduler → Lambda `salesforce-cdc-runner` (daily 13:00 Sydney);
-MWAA Serverless is blocked by the AWS account plan, so Airflow runs locally
-via Docker Compose only. The dbt step is **not** in the Lambda zip (size);
-dbt runs from a workstation or CI against the prod target.
+> **⚠️ Partly superseded (2026-12-22).** The pre-registration status,
+> entry gate (§1) and manual/CI daily operation (§4) below are
+> **historical**: the trial was registered on 2026-12-15 (expires about
+> 2027-01-14), `snowflake/01_setup.sql` has been run, stage LIST + COPY
+> were verified 2026-12-15, and `dbt build --target prod` passed
+> PASS=68 with reconciliation on 2026-12-16 (historical, before
+> `customer_segment`; expected PASS=69 on the next run). The 3-day
+> scheduled-run gate closed at **1/3** and daily observation stopped
+> on 2026-12-21 — it no longer gates anything.
+>
+> **Current path:** EventBridge → Lambda lands CDC to S3 at 13:00
+> Sydney; GitHub Actions `dbt-daily.yml` at 13:37 Sydney (ADR-016,
+> pending deployment/secrets/first scheduled run) checks the day's
+> four completed manifests, runs `python -m ingestion.snowflake_loader`
+> (COPY into RAW, idempotent via `OPS.BATCH_LOADS`), then
+> `dbt build --target prod`. Secrets are **repository-level**
+> (`SNOWFLAKE_ACCOUNT`, `SNOWFLAKE_USER`, `SNOWFLAKE_PASSWORD`,
+> `AWS_DBT_ROLE_ARN`) — never in the reviewer-gated `production`
+> environment. `SNOWFLAKE_USER` must be the exact `login_name`, and
+> because one secret serves both steps, that user must hold **both**
+> `SALESFORCE_LOADER` and `SALESFORCE_TRANSFORMER` grants (the setup
+> SQL grants roles to SYSADMIN; grant both to the runtime user, or
+> split the secret). AWS access uses the dedicated OIDC role
+> `salesforce-cdc-dbt-daily` (option A). §3 remains the setup record;
+> §5–§6 guardrails/teardown still apply.
 
-## 1. When to register (entry gate)
+
+## 1. When to register (entry gate — historical, trial already registered)
 
 Register the trial only after **three consecutive scheduled S3 runs** land
 correct partitions + manifests (Phase 3 acceptance). The trial clock starts
@@ -44,8 +65,10 @@ exists — a second registration on the same email may not get trial credit.
 3. `DESC INTEGRATION SALESFORCE_CDC_S3_INTEGRATION;` → copy
    `STORAGE_AWS_IAM_USER_ARN` and `STORAGE_AWS_EXTERNAL_ID` into the AWS IAM
    role trust policy. Verify: `LIST @SALESFORCE_ANALYTICS_DB.RAW.SALESFORCE_CDC_STAGE;`
-4. Create loader + dbt users outside Git, grant `SALESFORCE_LOADER` /
-   `SALESFORCE_TRANSFORMER`, set env vars locally.
+4. Create the runtime user outside Git and grant it **both**
+   `SALESFORCE_LOADER` and `SALESFORCE_TRANSFORMER` (one secret serves
+   loader + dbt in `dbt-daily.yml`), or create two users and split the
+   secrets. Set env vars locally.
 5. Dry-run the loader against S3 manifests (no Snowflake connection):
    `STORAGE_BACKEND=s3 S3_RAW_BUCKET=angela-salesforce-cdc python -m ingestion.snowflake_loader --dry-run`
 6. Backfill: `python -m ingestion.snowflake_loader` — snapshot manifest
@@ -57,7 +80,7 @@ exists — a second registration on the same email may not get trial credit.
    SCD2 boundaries for the deleted-contact scenario, Gold totals. Record
    credits used (`SNOWFLAKE.ACCOUNT_USAGE.WAREHOUSE_METERING_HISTORY`).
 
-## 4. Daily operation (post-backfill)
+## 4. Daily operation (superseded by ADR-016 `dbt-daily.yml` — see header)
 
 EventBridge → Lambda lands the day's CDC batch + manifest to S3 (unchanged).
 Snowflake load + dbt is a deliberate manual/CI step during the trial:

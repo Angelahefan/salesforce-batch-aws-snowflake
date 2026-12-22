@@ -1,5 +1,27 @@
 # AWS setup runbook — Phase 3 (S3 + MWAA Serverless + Lambda)
 
+> **⚠️ Partly superseded (2026-12-22).** The MWAA Serverless sections (§4,
+> §5, §6) and the manual Lambda zip upload (§3) below are **historical**:
+> MWAA workflow creation failed with `SubscriptionRequiredException`
+> (likely AWS Free account plan), and routine manual zip uploads were
+> retired when Terraform adoption was applied on 2026-12-17.
+>
+> **Current path:** EventBridge Scheduler `salesforce-cdc-daily` 13:00
+> Australia/Sydney → Lambda `salesforce-cdc-runner` → S3 bucket
+> `angela-salesforce-cdc` (ADR-013); GitHub Actions `dbt-daily.yml` 13:37
+> Sydney runs the Snowflake COPY loader + `dbt build --target prod`
+> (ADR-016, pending deployment/secrets/first scheduled run) using the
+> dedicated least-privilege OIDC role `salesforce-cdc-dbt-daily`
+> (option A, `terraform/dbt_daily_role.tf`). AWS infrastructure is
+> managed by Terraform (`terraform/`, remote S3 state); changes deploy
+> through `.github/workflows/terraform-deploy.yml` (OIDC plan → apply
+> behind the `production` approval gate, verified 2026-12-18) — do not
+> upload Lambda zips by hand. Airflow DAGs are local Docker only.
+> The 3-day scheduled-run acceptance closed at **1/3** (day 1 passed
+> 2026-12-19; daily observation stopped by project decision 2026-12-21).
+> Sections §0–§2 (budget guardrail, bucket, Lambda role) remain accurate
+> as the original setup record.
+
 Region: **ap-southeast-2 (Sydney)** everywhere. No NAT gateway, no
 provisioned MWAA, no always-on compute. Do steps in order; record
 actual names/ARNs and measured spend in `docs/mwaa-serverless.md`.
@@ -65,7 +87,7 @@ No VPC attachment for the Lambda (that is what avoids NAT cost).
 Lambda → Create function → Author from scratch:
 - Name: `salesforce-cdc-runner`, Runtime: Python 3.12, Architecture: arm64
 - Execution role: the role from §2
-- Upload zip per `lambda/README.md` packaging steps
+- ~~Upload zip per `lambda/README.md` packaging steps~~ — superseded: Terraform/`source_code_hash` deploys the zip via CI (see header)
 - Configuration → General: Memory 1024 MB, Timeout 15 min
 - Environment variables: `STORAGE_BACKEND=s3`,
   `S3_RAW_BUCKET=<bucket>`, `CDC_PREFIX=salesforce-cdc`,
@@ -77,7 +99,7 @@ Lambda → Create function → Author from scratch:
 - Note simulator state persistence caveat in `lambda/README.md`
   (sync SQLite to S3 around simulate) before relying on daily runs.
 
-## 4. MWAA Serverless workflow
+## 4. MWAA Serverless workflow (superseded — blocked in this account, see header)
 
 Console → Amazon MWAA → Serverless workflows → Create workflow:
 - Verify every item in `docs/mwaa-serverless.md` compatibility
@@ -91,7 +113,7 @@ Console → Amazon MWAA → Serverless workflows → Create workflow:
 - Do **not** attach a VPC / NAT gateway. If the console forces VPC
   selection, stop and reassess cost before proceeding.
 
-## 5. Acceptance + cost verification
+## 5. Acceptance + cost verification (historical — acceptance closed at 1/3, see header)
 
 - [ ] 3 consecutive **scheduled** daily runs land partitions + manifests
 - [ ] Missed-day drill: pause one day, resume, verify catch-up with no
@@ -103,7 +125,7 @@ Console → Amazon MWAA → Serverless workflows → Create workflow:
 
 ## 6. Teardown (if pausing the project)
 
-Disable MWAA schedule → delete workflow → delete Lambda → empty and
+Disable the EventBridge schedule → delete Lambda → empty and
 delete bucket (versioned: delete all versions) → delete IAM roles →
 confirm budget alert stays. Nothing here should bill while idle except
 S3 storage (cents at this volume).

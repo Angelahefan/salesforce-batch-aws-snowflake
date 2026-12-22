@@ -75,6 +75,23 @@
         "scheduler:TagResource"
       ],
       "Resource": "arn:aws:scheduler:ap-southeast-2:597656881242:schedule/default/salesforce-cdc-daily"
+    },
+    {
+      "Action": [
+        "iam:CreateRole",
+        "iam:DeleteRole",
+        "iam:Get*",
+        "iam:List*",
+        "iam:UpdateRole",
+        "iam:UpdateAssumeRolePolicy",
+        "iam:TagRole",
+        "iam:UntagRole",
+        "iam:PutRolePolicy",
+        "iam:DeleteRolePolicy"
+      ],
+      "Effect": "Allow",
+      "Resource": "arn:aws:iam::597656881242:role/salesforce-cdc-dbt-daily",
+      "Sid": "ManageDbtDailyRole"
     }
   ]
 }
