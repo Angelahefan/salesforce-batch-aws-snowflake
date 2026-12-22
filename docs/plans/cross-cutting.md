@@ -4,7 +4,7 @@
 **Status (2026-12-22):** Standards applied across Phases 1-6. Cloud chain:
 EventBridge -> Lambda -> S3 at 13:00 Australia/Sydney (ADR-013), then
 GitHub Actions COPY + dbt at 13:37 Australia/Sydney (ADR-016, approved 2026-12-22,
-pending deployment/secrets). Simulator is the source (ADR-014); Airflow is local only.
+deployed; manual dispatch verified 2026-12-22 PASS=69, genuine scheduled run pending). Simulator is the source (ADR-014); Airflow is local only.
 ## Data contracts and lineage
 - Keep schema version, source stream identity, event key, commit timestamp, ingestion timestamp, batch ID, snapshot ID, and scope reason available for tracing.
 - Maintain an explicit source-object → S3 → RAW → Bronze → Silver → Gold lineage map.
@@ -55,7 +55,7 @@ For each phase, save: command/output, test results, data counts, recovery drill,
 
 
 ### Minimal daily operations checklist
-- [ ] 13:37 Sydney GitHub schedule with native timezone, plus manual dispatch; actual start may be delayed.
+- [x] 13:37 Sydney GitHub schedule with native timezone, plus manual dispatch (manual verified 2026-12-22); actual start may be delayed.
 - [ ] Check expected completed manifests once before COPY; fail immediately if incomplete. No polling or extra state table.
 - [ ] Secrets at repository level; do not attach daily job to reviewer-gated `production` environment. AWS OIDC role option A selected 2026-12-22; trust uses immutable-ID `sub` locked to `main`.
 - [ ] First manual smoke test: expected PASS=69, `dim_account.customer_segment`, and `SNOWFLAKE_USER` set to actual `login_name`; then one real scheduled run.

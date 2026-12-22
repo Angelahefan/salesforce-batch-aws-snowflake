@@ -2,7 +2,7 @@
 
 **Current design:** 2026-12-22, incorporating ADR-013 through ADR-016.  
 **Original baseline:** 2026-12-15, June-2026 scoped bootstrap and event-derived history.  
-**Status:** Core simulator, local dbt, cloud landing and manual Snowflake/dbt have reported implementation evidence. The 13:37 daily downstream GitHub workflow remains pending deployment and genuine scheduled-run verification.  
+**Status:** Core simulator, local dbt, cloud landing and manual Snowflake/dbt have reported implementation evidence. The 13:37 daily downstream GitHub workflow was deployed 2026-12-22 and verified by manual dispatch (loader COPY + dbt PASS=69; `dim_account.customer_segment` Enterprise 1 / NULL 12); the first genuine scheduled run is pending the next day.  
 **Document control:** Update this architecture before changing implementation decisions.
 
 ## 1. Purpose and scope
@@ -128,7 +128,7 @@ AWS authentication uses GitHub OIDC. **Owner decision 2026-12-22: option A selec
 
 ### 7.4 Terraform (ADR-015)
 
-Terraform is the authority for AWS infrastructure. Project-reported adoption, remote-state migration, CI plan/apply and production approval gate were completed by 2026-12-18; preserve actual plan/apply/state and Lambda artifact-hash evidence in the repository. AWS IAM change for ADR-016 (option A role) is drafted in Terraform and awaits plan review and approved apply. Snowflake objects remain managed by setup SQL, not Terraform.
+Terraform is the authority for AWS infrastructure. Project-reported adoption, remote-state migration, CI plan/apply and production approval gate were completed by 2026-12-18; preserve actual plan/apply/state and Lambda artifact-hash evidence in the repository. AWS IAM change for ADR-016 (option A role `salesforce-cdc-dbt-daily`) was applied 2026-12-22 via approved Terraform CI. Snowflake objects remain managed by setup SQL, not Terraform.
 
 ## 8. Architecture decision record
 
@@ -160,7 +160,7 @@ dbt/                       Bronze, Silver, Gold, tests and profiles
 snowflake/                 Snowflake setup SQL (`01_setup.sql`)
 terraform/                 AWS infrastructure and state configuration
 tests/                     simulator, replay, reconciliation, local e2e
-.github/workflows/         main.yml (ruff+pytest), terraform-deploy.yml, dbt-daily.yml (ADR-016, pending deployment)
+.github/workflows/         main.yml (ruff+pytest), terraform-deploy.yml, dbt-daily.yml (ADR-016, deployed; manual dispatch verified 2026-12-22)
 docs/architecture.md       this authoritative architecture
 docs/plans/                phase plans, implementation plan, cross-cutting
 ```
@@ -171,9 +171,9 @@ docs/plans/                phase plans, implementation plan, cross-cutting
 - **Phase 1:** Deterministic simulator, scoped bootstrap, replay-safe CDC and tests complete as reported.
 - **Phase 2:** DuckDB dbt Bronze/Silver/Gold and SCD2 tests complete as reported (historical PASS=68).
 - **Phase 3:** S3/Lambda landing and local Airflow; historical Scheduler observation **1/3**, with further daily observation deliberately stopped on 2026-12-21. Do not reopen a three-run gate. Remaining new requirement: simple readiness check in downstream workflow.
-- **Phase 4:** Snowflake setup, COPY and manual dbt validated; remaining new requirement: manual smoke run, then one genuine scheduled 13:37 downstream run.
+- **Phase 4:** Snowflake setup, COPY and manual dbt validated; manual smoke run verified 2026-12-22 (PASS=69, customer_segment checked); remaining: one genuine scheduled 13:37 downstream run.
 - **Phase 5:** Real Salesforce adapter dormant/optional, not a core completion gate.
-- **Phase 6:** Terraform AWS adoption/remote state/CI deployment reported complete; ADR-016 option A data-access role is selected (2026-12-22); its Terraform apply and secret configuration remain.
+- **Phase 6:** Terraform AWS adoption/remote state/CI deployment reported complete; ADR-016 option A data-access role applied and repository secrets configured 2026-12-22.
 
 ## 11. Data quality, recovery and observability
 
@@ -195,17 +195,17 @@ No MWAA, provisioned Airflow, NAT gateway solely for orchestration, or new cloud
 
 ## 14. Definition of done
 
-The scoped snapshot and CDC history are traceable through S3, RAW, Bronze, Silver and Gold without invented historical versions. The active simulator lands data via the genuine 13:00 Sydney Scheduler. The daily GitHub workflow performs a simple completed-manifest check, loads RAW and builds/tests dbt at a **scheduled target of 13:37 Sydney**. Validate one manual smoke run (expected **PASS=69**, inspect `dim_account.customer_segment`, exact Snowflake `login_name`) and one genuine scheduled downstream run. Repeated loading must not increase logical event counts. The loader `autocommit=False` fix makes COPY and batch-status writes atomic; residual crash-during-COPY risk is recorded rather than claiming unproven exactly-once behavior.
+The scoped snapshot and CDC history are traceable through S3, RAW, Bronze, Silver and Gold without invented historical versions. The active simulator lands data via the genuine 13:00 Sydney Scheduler. The daily GitHub workflow performs a simple completed-manifest check, loads RAW and builds/tests dbt at a **scheduled target of 13:37 Sydney**. Manual smoke run validated 2026-12-22 (**PASS=69**, `dim_account.customer_segment` Enterprise 1 / NULL 12); one genuine scheduled downstream run remains. Repeated loading must not increase logical event counts. The loader `autocommit=False` fix makes COPY and batch-status writes atomic, and the COPY-loaded=0 reconciliation fix (commit `2619a1d`) treats a batch whose RAW rows already match the manifest as loaded instead of failing on Snowflake load-history skips; residual crash-during-COPY risk is recorded rather than claiming unproven exactly-once behavior.
 
 ## 15. Implementation status and open decisions
 
 - **Confirmed historical evidence reported:** manual Snowflake dbt PASS=68 on 2026-12-16; Terraform production approval gate on 2026-12-18; historical Scheduler 1/3 observation closed on 2026-12-21.
-- **Pending verification:** 13:37 GitHub scheduled workflow configuration, simple readiness code, secrets, OIDC permission setup, expected PASS=69 smoke result, and first genuine scheduled end-to-end run.
+- **Pending verification:** first genuine scheduled 13:37 end-to-end run (next day). Workflow, secrets, OIDC role and PASS=69 manual smoke verified 2026-12-22. Snowflake trial ends about 2027-01-14: migrate or disable `dbt-daily` before then.
 - **Owner decision (2026-12-22):** AWS OIDC role option A (new dedicated data role); option B rejected.
 
 ## 16. Terraform adoption (ADR-015)
 
-Terraform owns AWS infrastructure and its controlled deployment path: source revision -> Lambda ZIP artifact -> reviewed Terraform plan -> approved apply. Use protected remote S3 state with native locking. Avoid routine console ZIP uploads; reconcile emergency changes afterward. Do not conflate infrastructure deployment completion with the separate pending ADR-016 data-access permission decision.
+Terraform owns AWS infrastructure and its controlled deployment path: source revision -> Lambda ZIP artifact -> reviewed Terraform plan -> approved apply. Use protected remote S3 state with native locking. Avoid routine console ZIP uploads; reconcile emergency changes afterward. ADR-016 data-access permission (option A) was applied 2026-12-22.
 
 ## 17. Daily transformation scheduling (ADR-016)
 

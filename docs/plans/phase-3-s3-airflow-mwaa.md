@@ -36,7 +36,7 @@ local DAG and the cloud schedule against the same Snowflake target.
    account, so cloud scheduling is EventBridge Scheduler -> Lambda for
    landing plus a GitHub Actions schedule for COPY + dbt. Local Docker
    Airflow remains the portfolio/dev orchestrator. No always-on compute.
-5. Historical three-run observation was closed after 1/3; the remaining new acceptance is one genuine scheduled 13:37 downstream COPY + dbt run.
+5. Historical three-run observation was closed after 1/3; manual dispatch verified 2026-12-22 (PASS=69); the remaining new acceptance is one genuine scheduled 13:37 downstream COPY + dbt run.
 
 ## 3.4 GitHub Actions CI
 1. CI is `.github/workflows/main.yml` on push/PR: Ruff + pytest only — it does not run dbt. (dbt is checked by local DuckDB builds and the scheduled prod build.)

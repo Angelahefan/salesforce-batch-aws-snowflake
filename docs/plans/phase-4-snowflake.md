@@ -5,7 +5,7 @@
 COPY verified 2026-12-15; `dbt build --target prod` PASS=68 on 2026-12-16
 (dim_account 6 / dim_contact 6 / fct_opportunity 4 / dim_date 4018).
 Daily COPY + dbt scheduling added by ADR-016 (GitHub Actions `dbt-daily.yml`,
-approved 2026-12-22, pending deployment/secrets). Trial ends about 2027-01-14.
+approved and deployed 2026-12-22; manual dispatch verified PASS=69 and `customer_segment` Enterprise 1 / NULL 12; first genuine scheduled run pending next day). Trial ends about 2027-01-14 — migrate or disable `dbt-daily` before then.
 **Entry gate:** Phase 1–3 tests pass and cloud landing is verified (historical three-run Scheduler observation closed at 1/3 on 2026-12-21; not reopened). **Goal:** Cloud analytics on a controlled trial budget.
 
 ## 4.1 Trial and warehouse guardrails

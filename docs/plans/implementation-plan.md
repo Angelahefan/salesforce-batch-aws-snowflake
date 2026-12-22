@@ -5,11 +5,10 @@
 (EventBridge Scheduler -> Lambda -> S3, ADR-013); Phase 4 Snowflake/dbt ran
 live manually on 2026-12-16 (PASS=68); Phase 5 adapter dormant (ADR-014);
 Phase 6 Terraform adoption and CI deployment complete. Daily COPY + dbt
-scheduling is added by ADR-016 (GitHub Actions `dbt-daily.yml`, approved 2026-12-22, pending
-deployment and secrets).
+scheduling is added by ADR-016 (GitHub Actions `dbt-daily.yml`, approved and deployed 2026-12-22; manual dispatch PASS=69 verified, genuine scheduled run pending).
 **Architecture:** [`../architecture.md`](../architecture.md)  
 **Scope:** Initial load `SystemModstamp >= 2026-06-01T00:00:00Z` plus related parents; CDC thereafter.  
-**Execution order:** Phase 0 → 1 → 2 → 3 → 4 → 6; Phase 5 is an optional independent extension. Terraform adoption is reported complete; ADR-016 data role: option A selected 2026-12-22; Terraform apply and secrets remain.
+**Execution order:** Phase 0 → 1 → 2 → 3 → 4 → 6; Phase 5 is an optional independent extension. Terraform adoption is reported complete; ADR-016 data role: option A selected 2026-12-22; Terraform apply and secrets done 2026-12-22; manual dispatch PASS=69 verified, genuine scheduled run pending.
 
 | Phase | Main outcome | Gate |
 |---|---|---|
@@ -37,6 +36,6 @@ Also follow [cross-cutting standards](cross-cutting.md) in every phase.
 
 ### Remaining daily automation tasks
 - [ ] Simple expected-manifest check before COPY; fail immediately if any of the day's four object manifests is missing (simulator always emits all four; no zero-change exception).
-- [ ] Configure one timezone-aware 13:37 Sydney GitHub schedule, manual dispatch, Snowflake secrets and option A OIDC data-access role. Do not use a reviewer-gated production environment.
+- [x] Configure one timezone-aware 13:37 Sydney GitHub schedule, manual dispatch, Snowflake secrets and option A OIDC data-access role (done 2026-12-22; manual dispatch PASS=69). Do not use a reviewer-gated production environment.
 - [ ] Keep existing `OPS.BATCH_LOADS`; full loader transaction redesign is optional. Perform at least a repeat-load smoke test and document crash-after-COPY risk.
 - [ ] Manual end-to-end smoke run: expected PASS=69, `dim_account.customer_segment`, `SNOWFLAKE_USER` exact `login_name`; then one genuine scheduled run.

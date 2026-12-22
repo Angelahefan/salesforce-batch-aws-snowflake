@@ -1,6 +1,6 @@
 # Phase 6 — Terraform Adoption for AWS Infrastructure
 
-**Status:** Historical 2026-12-17 plan was followed by project-reported completed Terraform adoption, remote-state migration and CI plan/apply, with production approval verified 2026-12-18. Preserve actual evidence in the repository. ADR-016 AWS data-access role: option A selected by owner 2026-12-22; Terraform draft `terraform/dbt_daily_role.tf`, apply pending approval.
+**Status:** Historical 2026-12-17 plan was followed by project-reported completed Terraform adoption, remote-state migration and CI plan/apply, with production approval verified 2026-12-18. Preserve actual evidence in the repository. ADR-016 AWS data-access role: option A selected by owner 2026-12-22; Terraform `terraform/dbt_daily_role.tf` applied 2026-12-22 (role `salesforce-cdc-dbt-daily` live).
 
 **Entry gate:** `docs/architecture.md` §16 / ADR-015 accepted (2026-12-17).
 
